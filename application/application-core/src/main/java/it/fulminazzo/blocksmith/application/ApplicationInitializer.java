@@ -13,7 +13,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 //TODO: documentation
-//TODO: test initialize
 //TODO: test start
 //TODO: test stop
 @RequiredArgsConstructor
@@ -27,9 +26,23 @@ final class ApplicationInitializer {
 
     @NotNull ApplicationState state = ApplicationState.CREATED;
 
+    /**
+     * Initializes the application internal components.
+     * <br>
+     * First it looks up all the available {@link ComponentNode}s,
+     * then it resolves all the dependencies requested by each one
+     * (ensuring they are valid and no circular dependencies are present);
+     * finally it adds all the {@link ComponentNode}s to the {@link #componentNodes} set
+     * in topological order (so that dependencies are loaded before nodes).
+     * <br>
+     * Requires the state to be {@link ApplicationState#CREATED}.
+     *
+     * @throws ApplicationException in case of any error during initialization
+     */
     public void initialize() throws ApplicationException {
         checkState(ApplicationState.CREATED);
 
+        state = ApplicationState.INITIALIZING;
         final Map<String, ComponentNode> componentsMap = new HashMap<>();
         Set<ComponentNode> components = extractComponents(componentsMap);
 
@@ -37,6 +50,8 @@ final class ApplicationInitializer {
             populateComponentDependencies(componentNode, componentsMap);
 
         componentNodes.addAll(sortNodes(components));
+
+        state = ApplicationState.INITIALIZED;
     }
 
     public void start() throws ApplicationException {
@@ -234,7 +249,7 @@ final class ApplicationInitializer {
     static @NotNull List<String> extractDependencies(
             final @NotNull ApplicationComponent applicationComponent
     ) throws ApplicationException {
-        Reflect annotation = Reflect.on(applicationComponent.getAnnotation());
+        Reflect annotation = Reflect.on((Annotation) applicationComponent.getAnnotation());
         final Method dependsOn;
         try {
             dependsOn = annotation.getMethod(DEPENDENCIES_FIELD_NAME);

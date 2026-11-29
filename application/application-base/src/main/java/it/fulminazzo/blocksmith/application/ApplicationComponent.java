@@ -24,7 +24,7 @@ public interface ApplicationComponent {
      *
      * @return the annotation
      */
-    @NotNull Annotation getAnnotation();
+    <A extends Annotation> @NotNull A getAnnotation();
 
     /**
      * Gets the name of the component (the field name).

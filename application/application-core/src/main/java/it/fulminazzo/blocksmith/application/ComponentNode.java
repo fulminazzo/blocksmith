@@ -22,7 +22,6 @@ import java.util.Map;
 @FieldDefaults(makeFinal = true, level = AccessLevel.PRIVATE)
 final class ComponentNode implements ApplicationComponent {
     @NotNull Application application;
-    @Getter
     @NotNull Annotation annotation;
     @NotNull Field field;
     @Getter
@@ -44,6 +43,12 @@ final class ComponentNode implements ApplicationComponent {
         if (dependency.getComponentNode().equals(this))
             throw new ApplicationException("Circular dependency detected for field '%s'", getName());
         dependencies.put(path, dependency);
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public @NotNull <A extends Annotation> A getAnnotation() {
+        return (A) annotation;
     }
 
     @Override
