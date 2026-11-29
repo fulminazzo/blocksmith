@@ -11,9 +11,6 @@ plugins {
 group = "it.fulminazzo"
 version = "0.0.1-SNAPSHOT"
 
-val testingModuleName: String by extra
-val projectInfoClassName: String by extra
-
 allprojects {
     extra["baseModuleName"] = "base"
     extra["testingModuleName"] = "testing"
@@ -67,6 +64,9 @@ allprojects {
     }
 
 }
+
+val testingModuleName = extra["testingModuleName"] as String
+val projectInfoClassName = extra["projectInfoClassName"] as String
 
 subprojects {
 

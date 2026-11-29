@@ -6,7 +6,7 @@ plugins {
     jacoco
 }
 
-val projectInfoClassName: String by extra
+val projectInfoClassName = extra["projectInfoClassName"] as String
 
 tasks.withType<JacocoReport>().configureEach {
     dependsOn(tasks.withType<Test>())
@@ -31,6 +31,7 @@ tasks.withType<JacocoReport>().configureEach {
 
 tasks.withType<JacocoCoverageVerification>().configureEach {
     dependsOn(tasks.withType<Test>())
+    dependsOn(tasks.withType<JacocoReport>())
 
     executionData.setFrom(
         fileTree(layout.buildDirectory).include("jacoco/*.exec")

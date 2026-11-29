@@ -6,9 +6,9 @@ plugins {
     id("com.github.gmazzo.buildconfig")
 }
 
-val projectInfoClassName: String by extra
+val projectInfoClassName = extra["projectInfoClassName"] as String
 
-val baseModuleName: String by extra
+val baseModuleName = extra["baseModuleName"] as String
 
 configure<com.github.gmazzo.buildconfig.BuildConfigExtension> {
     packageName = "${rootProject.group}.${rootProject.name}"

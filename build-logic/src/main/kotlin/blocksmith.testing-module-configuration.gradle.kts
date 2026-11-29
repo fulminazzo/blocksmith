@@ -13,8 +13,8 @@ plugins {
 }
 
 afterEvaluate {
-    val baseModuleName: String by extra
-    val testingModuleName: String by extra
+    val baseModuleName = extra["baseModuleName"] as String
+    val testingModuleName = extra["testingModuleName"] as String
     val path = project.path
     val moduleName = project.name
 
