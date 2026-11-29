@@ -1,0 +1,61 @@
+package it.fulminazzo.blocksmith.application;
+
+import it.fulminazzo.blocksmith.reflect.Reflect;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.lang.annotation.Annotation;
+import java.lang.reflect.Field;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Represents a field in the application as a node.
+ */
+@RequiredArgsConstructor
+@Builder
+@FieldDefaults(makeFinal = true, level = AccessLevel.PRIVATE)
+final class FieldNode implements ApplicationComponent {
+    @NotNull Application application;
+    @Getter
+    @NotNull Annotation annotation;
+    @NotNull Field field;
+    @Getter
+    @NotNull Map<String, FieldDependency> dependencies = new HashMap<>();
+    @Getter
+    @NotNull LifecycleHooks lifecycleHooks;
+
+    /**
+     * Adds a dependency to this node.
+     *
+     * @param path       the full path corresponding to the dependency name and its internal path
+     * @param dependency the dependency to add
+     * @throws ApplicationException if a circular dependency is detected
+     */
+    public void addDependency(final @NotNull String path, final @NotNull FieldDependency dependency) throws ApplicationException {
+        if (dependency.getFieldNode().equals(this))
+            throw new ApplicationException("Circular dependency detected for field '%s'", getName());
+        dependencies.put(path, dependency);
+    }
+
+    @Override
+    public @NotNull String getName() {
+        return field.getName();
+    }
+
+    @Override
+    public <T> T get() {
+        return Reflect.on(application).get(field).get();
+    }
+
+    @Override
+    public void set(final @Nullable Object value) {
+        Reflect.on(application).set(field, value);
+    }
+
+}
