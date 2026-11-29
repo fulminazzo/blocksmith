@@ -13,7 +13,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 //TODO: documentation
-//TODO: test start
 //TODO: test stop
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
@@ -54,6 +53,16 @@ final class ApplicationInitializer {
         state = ApplicationState.INITIALIZED;
     }
 
+    /**
+     * Starts the application.
+     * <br>
+     * First it loads and initializes all the components.
+     * Then it calls {@link BlocksmithApplication#onStartup()}.
+     * <br>
+     * Requires the state to be {@link ApplicationState#INITIALIZED}.
+     *
+     * @throws ApplicationException in case of any error
+     */
     public void start() throws ApplicationException {
         checkState(ApplicationState.INITIALIZED);
 
