@@ -133,6 +133,38 @@ class ApplicationInitializerTest extends Specification {
         context.environment == baseContext.environment + [(path) : '127.0.0.1']
     }
 
+    def 'test that sortNodes sorts nodes by their dependencies'() {
+        given:
+        def application = new MockApplication()
+        def database = createNode(application, 'database')
+        def config = createNode(application, 'config')
+        def debug = createNode(application, 'debug')
+        database.addDependency('config', new FieldDependency(config, ''))
+        config.addDependency('debug', new FieldDependency(debug, ''))
+
+        when:
+        def sortedNodes = ApplicationInitializer.sortNodes(new LinkedHashSet([database, config, debug]))
+
+        then:
+        sortedNodes.toList() == [debug, config, database]
+    }
+
+    def 'test that sortNodes throws ApplicationException for circular dependencies'() {
+        given:
+        def application = new MockApplication()
+        def database = createNode(application, 'database')
+        def config = createNode(application, 'config')
+        database.addDependency('config', new FieldDependency(config, ''))
+        config.addDependency('database', new FieldDependency(database, ''))
+
+        when:
+        ApplicationInitializer.sortNodes(new LinkedHashSet([database, config]))
+
+        then:
+        def e = thrown(ApplicationException)
+        e.message ==~ /.*Circular dependency.*'database'/
+    }
+
     def 'test that addFieldDependency of a circular dependency throws ApplicationException'() {
         given:
         def application = new MockApplication()

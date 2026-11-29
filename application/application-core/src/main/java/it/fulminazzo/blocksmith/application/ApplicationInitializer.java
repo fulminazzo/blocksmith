@@ -235,6 +235,21 @@ final class ApplicationInitializer {
     }
 
     /**
+     * Sorts the nodes in topological order based on their dependencies.
+     *
+     * @param nodes the set of nodes to sort
+     * @return the sorted set of nodes
+     * @throws ApplicationException if a circular dependency is detected
+     */
+    static @NotNull Set<FieldNode> sortNodes(final @NotNull Set<FieldNode> nodes) throws ApplicationException {
+        final Set<FieldNode> sortedNodes = new LinkedHashSet<>();
+        final Map<FieldNode, VisitState> nodeStates = new HashMap<>();
+        nodes.forEach(n -> nodeStates.put(n, VisitState.WHITE));
+        for (FieldNode node : nodes) sortSingleNode(nodeStates, sortedNodes, node);
+        return sortedNodes;
+    }
+
+    /**
      * Adds the given field dependency to the target field node.
      *
      * @param target         the target field node
@@ -251,6 +266,30 @@ final class ApplicationInitializer {
         FieldDependency dependency = new FieldDependency(dependencyNode, path);
         target.addDependency(path, dependency);
         dependency.get();
+    }
+
+    private static void sortSingleNode(
+            final @NotNull Map<FieldNode, VisitState> nodeStates,
+            final @NotNull Set<FieldNode> sortedNodes,
+            final @NotNull FieldNode fieldNode
+    ) throws ApplicationException {
+        VisitState visitState = nodeStates.get(fieldNode);
+        if (visitState == VisitState.BLACK) return;
+        else if (visitState == VisitState.GRAY)
+            throw new ApplicationException(
+                    "Circular dependency detected for component '%s': a component cannot depend on itself",
+                    fieldNode.getName()
+            );
+        nodeStates.put(fieldNode, VisitState.GRAY);
+        for (FieldDependency dependency : fieldNode.getDependencies().values())
+            sortSingleNode(nodeStates, sortedNodes, dependency.getFieldNode());
+        sortedNodes.add(fieldNode);
+        nodeStates.put(fieldNode, VisitState.BLACK);
+    }
+
+    private enum VisitState {
+        WHITE, GRAY, BLACK
+
     }
 
 }
