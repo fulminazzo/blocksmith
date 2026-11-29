@@ -34,3 +34,11 @@ include(
 
     "base:testing"
 )
+
+// application
+include(
+    "application",
+
+    "application:application-base",
+    "application:application-core"
+)
