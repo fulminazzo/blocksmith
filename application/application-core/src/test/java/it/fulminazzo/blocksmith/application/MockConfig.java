@@ -1,5 +1,6 @@
 package it.fulminazzo.blocksmith.application;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import lombok.Value;
 import org.jetbrains.annotations.NotNull;
 
@@ -15,6 +16,7 @@ class MockConfig {
 
     @Value
     static class ServerConfig {
+        @SuppressFBWarnings("SS_SHOULD_BE_STATIC")
         @NotNull String ip = "127.0.0.1";
 
     }

@@ -6,6 +6,8 @@ import lombok.Value;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -86,29 +88,30 @@ public class ApplicationContext {
         Number number = (Number) raw;
 
         if (type == Double.class) return number.doubleValue();
-        else if (type == Float.class) {
-            double d = number.doubleValue();
-            if (Double.isInfinite(d) || Double.isNaN(d)) return null;
-            float f = (float) d;
-            return Double.isInfinite(f) ? null : f;
-        } else if (type == Long.class) {
-            double d = number.doubleValue();
-            if (d == Math.floor(d) && d >= Long.MIN_VALUE && d <= Long.MAX_VALUE) return (long) d;
-            else return null;
-        } else if (type == Integer.class) {
-            double d = number.doubleValue();
-            if (d == Math.floor(d) && d >= Integer.MIN_VALUE && d <= Integer.MAX_VALUE) return (int) d;
-            else return null;
-        } else if (type == Short.class) {
-            double d = number.doubleValue();
-            if (d == Math.floor(d) && d >= Short.MIN_VALUE && d <= Short.MAX_VALUE) return (short) d;
-            else return null;
-        } else if (type == Byte.class) {
-            double d = number.doubleValue();
-            if (d == Math.floor(d) && d >= Byte.MIN_VALUE && d <= Byte.MAX_VALUE) return (byte) d;
-            else return null;
+        if (type == Float.class) {
+            float f = number.floatValue();
+            return Float.isFinite(f) ? f : null;
+        }
+
+        try {
+            BigDecimal decimal = toBigDecimal(number);
+            if (type == Long.class) return decimal.longValueExact();
+            else if (type == Integer.class) return decimal.intValueExact();
+            else if (type == Short.class) return decimal.shortValueExact();
+            else if (type == Byte.class) return decimal.byteValueExact();
+        } catch (ArithmeticException | NumberFormatException e) {
+            return null;
         }
         return null;
+    }
+
+    private static BigDecimal toBigDecimal(final @NotNull Number number) {
+        if (number instanceof BigDecimal) return (BigDecimal) number;
+        else if (number instanceof BigInteger) return new BigDecimal((BigInteger) number);
+        else if (number instanceof Long || number instanceof Integer
+                || number instanceof Short || number instanceof Byte)
+            return BigDecimal.valueOf(number.longValue());
+        return new BigDecimal(number.doubleValue());
     }
 
 }

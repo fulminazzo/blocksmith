@@ -1,8 +1,8 @@
 package it.fulminazzo.blocksmith.application
 
-import java.lang.annotation.Annotation
-
 import spock.lang.Specification
+
+import java.lang.annotation.Annotation
 
 class ComponentNodeTest extends Specification {
 
@@ -16,7 +16,7 @@ class ComponentNodeTest extends Specification {
         node.addDependency('dependency', dependency)
 
         then:
-        node.getDependencies().get('dependency') == dependency
+        node.dependencies['dependency'] == dependency
     }
 
     def 'test that addDependency throws ApplicationException for a circular dependency'() {
@@ -32,11 +32,11 @@ class ComponentNodeTest extends Specification {
         e.message ==~ /.*'config'.*/
     }
 
-    private ComponentNode createNode() {
-        new ComponentNode(
+    ComponentNode createNode() {
+        return new ComponentNode(
                 Mock(Application),
                 Mock(Annotation),
-                MockApplication.getDeclaredField('config'),
+                ConfiguredApplication.getDeclaredField('config'),
                 Mock(LifecycleHooks)
         )
     }

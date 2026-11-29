@@ -4,6 +4,47 @@ import spock.lang.Specification
 
 class ApplicationContextTest extends Specification {
 
+    def 'test that copy preserves context state and isolates variables'() {
+        given:
+        def application = Mock(Application)
+        def context = new ApplicationContext(application, [value : 'original'])
+
+        when:
+        def copy = context.copy()
+        copy.addVariable('copyOnly', 'copied')
+        copy.removeVariable('value')
+
+        then:
+        copy.application == application
+        copy.get('value', String) == null
+        copy.get('copyOnly', String) == 'copied'
+        context.get('value', String) == 'original'
+        context.get('copyOnly', String) == null
+    }
+
+    def 'test that addVariable stores a variable in the context'() {
+        given:
+        def context = new ApplicationContext(Mock(Application), [:])
+
+        when:
+        context.addVariable('value', 'stored')
+
+        then:
+        context.get('value', String) == 'stored'
+    }
+
+    def 'test that removeVariable removes only the named variable'() {
+        given:
+        def context = new ApplicationContext(Mock(Application), [value : 'remove', other : 'keep'])
+
+        when:
+        context.removeVariable('value')
+
+        then:
+        context.get('value', String) == null
+        context.get('other', String) == 'keep'
+    }
+
     def 'test that get returns values with the requested numeric type'() {
         given:
         def context = new ApplicationContext(Mock(Application), [value : rawValue])
@@ -21,6 +62,8 @@ class ApplicationContextTest extends Specification {
         42.0              | Integer    | 42
         42.0              | Short      | (short) 42
         42.0              | Byte       | (byte) 42
+        42d               | Integer    | 42
+        42 as BigInteger  | Integer    | 42
         3.0               | Float      | 3.0f
         42                | Long       | 42L
         42                | Double     | 42.0
@@ -73,6 +116,7 @@ class ApplicationContextTest extends Specification {
         Double.MAX_VALUE        | Float
         Double.NaN              | Float
         '42'                    | Integer
+        42                      | BigDecimal
     }
 
 }

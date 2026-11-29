@@ -12,6 +12,72 @@ import java.lang.annotation.Annotation
 class ApplicationInitializerTest extends Specification {
     private ApplicationInitializer initializer = new ApplicationInitializer(Mock(BlocksmithApplication))
 
+    def 'test that stop suppresses application and component shutdown exceptions'() {
+        given:
+        def applicationException = new ApplicationException('application shutdown failed')
+        def componentException = new ApplicationException('component shutdown failed')
+        def application = Mock(BlocksmithApplication) {
+            onShutdown() >> { throw applicationException }
+        }
+
+        and:
+        def componentApplication = new MockApplication()
+        def componentNode = new ComponentNode(
+                componentApplication,
+                Mock(Annotation),
+                Reflect.on(MockApplication).getField('database'),
+                new LifecycleHooks({ _, _ -> }, { _, _ -> throw componentException })
+        )
+
+        and:
+        initializer = new ApplicationInitializer(application)
+        initializer.state = ApplicationState.STARTED
+        initializer.initializedComponentNodes.add(componentNode)
+
+        when:
+        initializer.stop()
+
+        then:
+        def e = thrown(ApplicationException)
+        e.suppressed.toList() == [applicationException, componentException]
+    }
+
+    def 'test that stop does not call application shutdown before application is started'() {
+        given:
+        def application = Mock(BlocksmithApplication)
+        initializer = new ApplicationInitializer(application)
+        initializer.state = ApplicationState.LOADING_COMPONENTS
+
+        when:
+        initializer.stop()
+
+        then:
+        0 * application.onShutdown()
+        initializer.state == ApplicationState.INITIALIZED
+    }
+
+    def 'test that #method.name with state #state throws ApplicationException'() {
+        given:
+        initializer.state = state
+
+        when:
+        initializer."${method.name}"()
+
+        then:
+        thrown(ApplicationException)
+
+        where:
+        [method, state] << [
+                initialize : [ApplicationState.CREATED],
+                start      : [ApplicationState.INITIALIZED],
+                stop       : [ApplicationState.STARTED, ApplicationState.STARTING, ApplicationState.LOADING_COMPONENTS]
+        ].collectMany { n, s ->
+            ApplicationState.values()
+                    .findAll { !s.contains(it) }
+                    .collect { [ApplicationInitializer.getMethod(n), it] }
+        }
+    }
+
     def 'test that extractComponents extracts components in correct order'() {
         given:
         def initializer = new ApplicationInitializer(new MockApplication())
@@ -119,6 +185,25 @@ class ApplicationInitializerTest extends Specification {
         'config.section'           | 'config' || 'section'
         'config.section.server'    | 'config' || 'section.server'
         'config.section.server.ip' | 'config' || 'section.server.ip'
+    }
+
+    def 'test that populateComponentDependencies throws when dependency is not present in components map'() {
+        given:
+        def target = new ComponentNode(
+                new MockApplication(),
+                Stub(OneDependency) {
+                    it."${ApplicationInitializer.DEPENDENCIES_FIELD_NAME}"() >> 'missing'
+                },
+                Reflect.on(MockApplication).getField('database'),
+                Mock(LifecycleHooks)
+        )
+
+        when:
+        ApplicationInitializer.populateComponentDependencies(target, [database : target])
+
+        then:
+        def e = thrown(ApplicationException)
+        e.message ==~ /.*'missing'.*'database'.*/
     }
 
     def 'test that extractDependencies of #annotation returns #expected'() {
@@ -235,14 +320,14 @@ class ApplicationInitializerTest extends Specification {
         e.message ==~ /.*'missing'.*/
     }
 
-    private ComponentNode createNode(final String componentName) {
+    ComponentNode createNode(final String componentName) {
         def application = new MockApplication()
         application.config = new MockConfig()
         return createNode(application, componentName)
     }
 
-    private ComponentNode createNode(final MockApplication application, final String componentName) {
-        new ComponentNode(
+    ComponentNode createNode(final MockApplication application, final String componentName) {
+        return new ComponentNode(
                 application,
                 Mock(Annotation),
                 Reflect.on(MockApplication).getField(componentName),
