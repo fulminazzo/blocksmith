@@ -28,7 +28,10 @@ public final class DatabaseAnnotationRegister implements ExtensionAnnotationRegi
 
     @Override
     public @NotNull ExtensionAnnotationHook onShutdown() {
-        return (_, c) -> c.set(null);
+        return (_, c) -> {
+            Database database = c.get();
+            database.setIp(null);
+        };
     }
 
     @Override

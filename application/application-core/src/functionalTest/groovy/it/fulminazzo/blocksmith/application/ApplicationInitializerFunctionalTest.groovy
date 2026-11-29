@@ -11,6 +11,36 @@ class ApplicationInitializerFunctionalTest extends Specification {
     private final BlocksmithApplication application = new ExampleApplication()
     private final ApplicationInitializer initializer = new ApplicationInitializer(application)
 
+    def 'test full initialize start-stop cycle'() {
+        when:
+        initializer.initialize()
+
+        then:
+        initializer.state == ApplicationState.INITIALIZED
+
+        when:
+        initializer.start()
+
+        then:
+        initializer.state == ApplicationState.STARTED
+
+        and:
+        application.config != null
+        application.database.connected
+        application.enabled
+
+        when:
+        initializer.stop()
+
+        then:
+        initializer.state == ApplicationState.INITIALIZED
+
+        and:
+        application.config == null
+        !application.database.connected
+        !application.enabled
+    }
+
     def 'test that initialize correctly initializes the application components'() {
         when:
         initializer.initialize()

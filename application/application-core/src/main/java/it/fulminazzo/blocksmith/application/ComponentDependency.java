@@ -22,6 +22,26 @@ final class ComponentDependency {
     private @NotNull String path;
 
     /**
+     * Attempts to resolve the dependency path.
+     *
+     * @throws ApplicationException if it fails
+     */
+    public void resolve() throws ApplicationException {
+        Reflect reflect = Reflect.on(componentNode.getType());
+        String current = path;
+        while (!current.isEmpty()) {
+            int dotIndex = current.indexOf(".");
+            if (dotIndex != -1) {
+                reflect = getType(reflect, current.substring(0, dotIndex));
+                current = current.substring(dotIndex + 1);
+            } else {
+                reflect = getType(reflect, current);
+                current = "";
+            }
+        }
+    }
+
+    /**
      * Gets the full path of the dependency.
      *
      * @return the full path
@@ -85,6 +105,36 @@ final class ComponentDependency {
                 );
             }
             return current.get(field);
+        }
+    }
+
+    private @NotNull Reflect getType(
+            final @NotNull Reflect current,
+            final @NotNull String path
+    ) throws ApplicationException {
+        if (path.endsWith("()")) {
+            String methodName = path.substring(0, path.length() - 2);
+            Method method;
+            try {
+                method = current.getMethod(methodName);
+            } catch (ReflectException e) {
+                throw new ApplicationException(
+                        "Could not find no-arguments method '%s' in class %s for dependency path '%s'",
+                        methodName, current.getType().getTypeName(), getFullPath()
+                );
+            }
+            return Reflect.on(method.getReturnType());
+        } else {
+            Field field;
+            try {
+                field = current.getField(path);
+            } catch (ReflectException e) {
+                throw new ApplicationException(
+                        "Could not find field '%s' in class %s for dependency path '%s'",
+                        path, current.getType().getTypeName(), getFullPath()
+                );
+            }
+            return Reflect.on(field.getType());
         }
     }
 

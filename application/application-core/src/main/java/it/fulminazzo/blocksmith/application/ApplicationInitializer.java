@@ -12,7 +12,12 @@ import java.lang.reflect.Method;
 import java.util.*;
 import java.util.stream.Collectors;
 
-//TODO: documentation
+/**
+ * Initializes the application internal components and handles their lifecycle.
+ * For internal use only.
+ *
+ * @see BlocksmithApplication
+ */
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 final class ApplicationInitializer {
@@ -343,7 +348,7 @@ final class ApplicationInitializer {
     ) throws ApplicationException {
         ComponentDependency dependency = new ComponentDependency(dependencyNode, path);
         target.addDependency(fullPath, dependency);
-        dependency.get();
+        dependency.resolve();
     }
 
     private static void sortSingleNode(

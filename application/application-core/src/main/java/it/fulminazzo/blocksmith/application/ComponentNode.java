@@ -45,6 +45,15 @@ final class ComponentNode implements ApplicationComponent {
         dependencies.put(path, dependency);
     }
 
+    /**
+     * Gets the component type.
+     *
+     * @return the type
+     */
+    public @NotNull Class<?> getType() {
+        return field.getType();
+    }
+
     @SuppressWarnings("unchecked")
     @Override
     public @NotNull <A extends Annotation> A getAnnotation() {
