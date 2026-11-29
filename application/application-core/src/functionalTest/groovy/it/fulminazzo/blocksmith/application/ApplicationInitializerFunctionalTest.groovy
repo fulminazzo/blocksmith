@@ -70,4 +70,43 @@ class ApplicationInitializerFunctionalTest extends Specification {
         application.enabled
     }
 
+    def 'test that stop correctly stops the application'() {
+        given:
+        def field = Reflect.on(ConfiguredApplication).getField('config')
+        def configComponent = new ComponentNode(
+                application,
+                field.getAnnotation(ConfigAnnotation),
+                field,
+                ExtensionAnnotationRegistry.getHooks(ConfigAnnotation)
+        )
+
+        and:
+        field = Reflect.on(ExampleApplication).getField('database')
+        def databaseComponent = new ComponentNode(
+                application,
+                field.getAnnotation(DatabaseAnnotation),
+                field,
+                ExtensionAnnotationRegistry.getHooks(DatabaseAnnotation)
+        )
+        databaseComponent.addDependency(
+                'config.database',
+                new ComponentDependency(configComponent, 'database')
+        )
+
+        and:
+        initializer.state = ApplicationState.STARTED
+        initializer.componentNodes.addAll([configComponent, databaseComponent])
+
+        when:
+        initializer.stop()
+
+        then:
+        initializer.state == ApplicationState.INITIALIZED
+
+        and:
+        application.config == null
+        !application.database.connected
+        !application.enabled
+    }
+
 }

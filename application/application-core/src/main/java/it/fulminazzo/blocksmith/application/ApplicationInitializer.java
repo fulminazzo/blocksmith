@@ -13,7 +13,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 //TODO: documentation
-//TODO: test stop
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 final class ApplicationInitializer {
@@ -81,6 +80,17 @@ final class ApplicationInitializer {
         state = ApplicationState.STARTED;
     }
 
+    /**
+     * Stops the application.
+     * <br>
+     * If the application has been fully started, first it calls {@link BlocksmithApplication#onShutdown()}.
+     * Then it unloads the initialized components in reverse order.
+     * <br>
+     * Requires the state to be {@link ApplicationState#STARTED}, {@link ApplicationState#STARTING},
+     * or {@link ApplicationState#LOADING_COMPONENTS}.
+     *
+     * @throws ApplicationException in case of any error during shutdown
+     */
     public void stop() throws ApplicationException {
         checkState(ApplicationState.STARTED, ApplicationState.STARTING, ApplicationState.LOADING_COMPONENTS);
 
