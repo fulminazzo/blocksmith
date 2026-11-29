@@ -6,7 +6,7 @@ plugins {
     jacoco
 }
 
-val projectInfoClassName: String by extra
+val projectInfoClassName = extra["projectInfoClassName"] as String
 
 tasks.withType<JacocoReport>().configureEach {
     dependsOn(tasks.withType<Test>())
