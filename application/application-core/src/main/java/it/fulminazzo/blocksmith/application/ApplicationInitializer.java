@@ -13,7 +13,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 //TODO: documentation
-//TODO: implement initialize
+//TODO: test initialize
 //TODO: test start
 //TODO: test stop
 @RequiredArgsConstructor
@@ -27,8 +27,16 @@ final class ApplicationInitializer {
 
     @NotNull ApplicationState state = ApplicationState.CREATED;
 
-    public void initialize() {
+    public void initialize() throws ApplicationException {
+        checkState(ApplicationState.CREATED);
 
+        final Map<String, ComponentNode> componentsMap = new HashMap<>();
+        Set<ComponentNode> components = extractComponents(componentsMap);
+
+        for (ComponentNode componentNode : componentsMap.values())
+            populateComponentDependencies(componentNode, componentsMap);
+
+        componentNodes.addAll(sortNodes(components));
     }
 
     public void start() throws ApplicationException {
@@ -182,6 +190,38 @@ final class ApplicationInitializer {
     }
 
     /**
+     * Populates the dependencies of the given component node.
+     *
+     * @param componentNode the component node
+     * @param componentsMap a map containing all the currently available components per name
+     * @throws ApplicationException in case of any error (dependency not found, invalid path...)
+     */
+    static void populateComponentDependencies(
+            final @NotNull ComponentNode componentNode,
+            final @NotNull Map<String, ComponentNode> componentsMap
+    ) throws ApplicationException {
+        for (String dependency : extractDependencies(componentNode)) {
+            String name;
+            String path;
+            int index = dependency.indexOf('.');
+            if (index == -1) {
+                name = dependency;
+                path = "";
+            } else {
+                name = dependency.substring(0, index);
+                path = dependency.substring(index + 1);
+            }
+            ComponentNode dependencyNode = componentsMap.get(name);
+            if (dependencyNode == null)
+                throw new ApplicationException(
+                        "Could not find component dependency '%s' requested by '%s'",
+                        dependency, componentNode.getName()
+                );
+            else addComponentDependency(componentNode, dependencyNode, dependency, path);
+        }
+    }
+
+    /**
      * Attempts to extract the declared dependencies of the given application component annotation.
      * <br>
      * The function assumes that the annotation might have a {@link #DEPENDENCIES_FIELD_NAME} field
@@ -256,17 +296,19 @@ final class ApplicationInitializer {
      *
      * @param target         the target component node
      * @param dependencyNode the dependency component node
-     * @param path           the path of the dependency
+     * @param fullPath       the full path of the dependency
+     * @param path           the path of the dependency (without its component name)
      * @throws ApplicationException if a circular dependency is detected or
      *                              the path is invalid (no such field or method found)
      */
     static void addComponentDependency(
             final @NotNull ComponentNode target,
             final @NotNull ComponentNode dependencyNode,
+            final @NotNull String fullPath,
             final @NotNull String path
     ) throws ApplicationException {
         ComponentDependency dependency = new ComponentDependency(dependencyNode, path);
-        target.addDependency(path, dependency);
+        target.addDependency(fullPath, dependency);
         dependency.get();
     }
 

@@ -76,6 +76,51 @@ class ApplicationInitializerTest extends Specification {
         componentsMap.keySet() == ['config', 'versionConfig'].toSet()
     }
 
+    def 'test that populateComponentDependencies correctly adds dependencies paths and names'() {
+        given:
+        final application = new MockApplication()
+        application.config = new MockConfig()
+
+        and:
+        def target = new ComponentNode(
+                application,
+                Stub(OneDependency) {
+                    it."${ApplicationInitializer.DEPENDENCIES_FIELD_NAME}"() >> fullPath
+                },
+                Reflect.on(MockApplication).getField('database'),
+                Mock(LifecycleHooks)
+        )
+
+        and:
+        def dependency = createNode(application, 'config')
+
+        and:
+        def componentsMap = [
+                database : target,
+                (name)   : dependency
+        ]
+
+        when:
+        ApplicationInitializer.populateComponentDependencies(target, componentsMap)
+
+        then:
+        def dependencies = target.dependencies
+        dependencies.size() == 1
+
+        and:
+        def nodeDependency = dependencies[fullPath]
+        nodeDependency != null
+        nodeDependency.path == path
+        nodeDependency.fullPath == fullPath
+
+        where:
+        fullPath                   | name     || path
+        'config'                   | 'config' || ''
+        'config.section'           | 'config' || 'section'
+        'config.section.server'    | 'config' || 'section.server'
+        'config.section.server.ip' | 'config' || 'section.server.ip'
+    }
+
     def 'test that extractDependencies of #annotation returns #expected'() {
         given:
         def component = Mock(ApplicationComponent) {
@@ -135,10 +180,9 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that sortNodes sorts nodes by their dependencies'() {
         given:
-        def application = new MockApplication()
-        def database = createNode(application, 'database')
-        def config = createNode(application, 'config')
-        def debug = createNode(application, 'debug')
+        def database = createNode('database')
+        def config = createNode('config')
+        def debug = createNode('debug')
         database.addDependency('config', new ComponentDependency(config, ''))
         config.addDependency('debug', new ComponentDependency(debug, ''))
 
@@ -151,9 +195,8 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that sortNodes throws ApplicationException for circular dependencies'() {
         given:
-        def application = new MockApplication()
-        def database = createNode(application, 'database')
-        def config = createNode(application, 'config')
+        def database = createNode('database')
+        def config = createNode('config')
         database.addDependency('config', new ComponentDependency(config, ''))
         config.addDependency('database', new ComponentDependency(database, ''))
 
@@ -167,11 +210,11 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that addComponentDependency of a circular dependency throws ApplicationException'() {
         given:
-        def application = new MockApplication()
-        def node = createNode(application, 'database')
+        def node = createNode('database')
+        def path = 'database.value'
 
         when:
-        ApplicationInitializer.addComponentDependency(node, node, 'database.value')
+        ApplicationInitializer.addComponentDependency(node, node, path, path)
 
         then:
         def e = thrown(ApplicationException)
@@ -180,17 +223,22 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that addComponentDependency of an invalid path throws ApplicationException'() {
         given:
-        def application = new MockApplication()
-        application.config = new MockConfig()
-        def target = createNode(application, 'database')
-        def dependency = createNode(application, 'config')
+        def target = createNode('database')
+        def dependency = createNode('config')
+        def path = 'section.server.missing'
 
         when:
-        ApplicationInitializer.addComponentDependency(target, dependency, 'section.server.missing')
+        ApplicationInitializer.addComponentDependency(target, dependency, path, path)
 
         then:
         def e = thrown(ApplicationException)
         e.message ==~ /.*'missing'.*/
+    }
+
+    private ComponentNode createNode(final String componentName) {
+        def application = new MockApplication()
+        application.config = new MockConfig()
+        return createNode(application, componentName)
     }
 
     private ComponentNode createNode(final MockApplication application, final String componentName) {
