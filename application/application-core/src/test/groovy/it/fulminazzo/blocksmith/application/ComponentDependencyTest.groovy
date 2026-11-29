@@ -3,14 +3,14 @@ package it.fulminazzo.blocksmith.application
 
 import spock.lang.Specification
 
-class FieldDependencyTest extends Specification {
+class ComponentDependencyTest extends Specification {
 
     def 'test that get correctly traverses path'() {
         given:
-        def node = Mock(FieldNode) { it.get() >> object }
+        def node = Mock(ComponentNode) { it.get() >> object }
 
         and:
-        def dependency = new FieldDependency(node, path)
+        def dependency = new ComponentDependency(node, path)
 
         when:
         def value = dependency.get()
@@ -39,10 +39,10 @@ class FieldDependencyTest extends Specification {
 
     def 'test that get of method not found throws ApplicationException'() {
         given:
-        def node = Mock(FieldNode) { it.get() >> new MockConfig.MockSection() }
+        def node = Mock(ComponentNode) { it.get() >> new MockConfig.MockSection() }
 
         and:
-        def dependency = new FieldDependency(node, 'server.methodThatDoesNotExist()')
+        def dependency = new ComponentDependency(node, 'server.methodThatDoesNotExist()')
 
         when:
         dependency.get()
@@ -54,10 +54,10 @@ class FieldDependencyTest extends Specification {
 
     def 'test that get of field not found throws ApplicationException'() {
         given:
-        def node = Mock(FieldNode) { it.get() >> new MockConfig.MockSection() }
+        def node = Mock(ComponentNode) { it.get() >> new MockConfig.MockSection() }
 
         and:
-        def dependency = new FieldDependency(node, 'server.fieldThatDoesNotExist')
+        def dependency = new ComponentDependency(node, 'server.fieldThatDoesNotExist')
 
         when:
         dependency.get()

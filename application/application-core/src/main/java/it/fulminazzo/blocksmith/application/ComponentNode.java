@@ -15,18 +15,18 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Represents a field in the application as a node.
+ * Represents a component of the application as a node.
  */
 @RequiredArgsConstructor
 @Builder
 @FieldDefaults(makeFinal = true, level = AccessLevel.PRIVATE)
-final class FieldNode implements ApplicationComponent {
+final class ComponentNode implements ApplicationComponent {
     @NotNull Application application;
     @Getter
     @NotNull Annotation annotation;
     @NotNull Field field;
     @Getter
-    @NotNull Map<String, FieldDependency> dependencies = new HashMap<>();
+    @NotNull Map<String, ComponentDependency> dependencies = new HashMap<>();
     @Getter
     @NotNull LifecycleHooks lifecycleHooks;
 
@@ -37,8 +37,11 @@ final class FieldNode implements ApplicationComponent {
      * @param dependency the dependency to add
      * @throws ApplicationException if a circular dependency is detected
      */
-    public void addDependency(final @NotNull String path, final @NotNull FieldDependency dependency) throws ApplicationException {
-        if (dependency.getFieldNode().equals(this))
+    public void addDependency(
+            final @NotNull String path,
+            final @NotNull ComponentDependency dependency
+    ) throws ApplicationException {
+        if (dependency.getComponentNode().equals(this))
             throw new ApplicationException("Circular dependency detected for field '%s'", getName());
         dependencies.put(path, dependency);
     }

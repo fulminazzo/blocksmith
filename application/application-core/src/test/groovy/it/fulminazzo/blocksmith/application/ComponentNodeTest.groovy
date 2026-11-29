@@ -4,13 +4,13 @@ import java.lang.annotation.Annotation
 
 import spock.lang.Specification
 
-class FieldNodeTest extends Specification {
+class ComponentNodeTest extends Specification {
 
     def 'test that addDependency correctly adds dependency'() {
         given:
         def node = createNode()
         def dependencyNode = createNode()
-        def dependency = new FieldDependency(dependencyNode, '')
+        def dependency = new ComponentDependency(dependencyNode, '')
 
         when:
         node.addDependency('dependency', dependency)
@@ -22,7 +22,7 @@ class FieldNodeTest extends Specification {
     def 'test that addDependency throws ApplicationException for a circular dependency'() {
         given:
         def node = createNode()
-        def dependency = new FieldDependency(node, '')
+        def dependency = new ComponentDependency(node, '')
 
         when:
         node.addDependency('dependency', dependency)
@@ -32,8 +32,8 @@ class FieldNodeTest extends Specification {
         e.message ==~ /.*'config'.*/
     }
 
-    private FieldNode createNode() {
-        new FieldNode(
+    private ComponentNode createNode() {
+        new ComponentNode(
                 Mock(Application),
                 Mock(Annotation),
                 MockApplication.getDeclaredField('config'),

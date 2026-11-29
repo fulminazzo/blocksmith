@@ -12,68 +12,68 @@ import java.lang.annotation.Annotation
 class ApplicationInitializerTest extends Specification {
     private ApplicationInitializer initializer = new ApplicationInitializer(Mock(BlocksmithApplication))
 
-    def 'test that extractFields extracts fields in correct order'() {
+    def 'test that extractComponents extracts components in correct order'() {
         given:
         def initializer = new ApplicationInitializer(new MockApplication())
 
         and:
-        final fieldsMap = [:]
+        final componentsMap = [:]
 
         when:
-        def fields = initializer.extractFields(fieldsMap)
+        def components = initializer.extractComponents(componentsMap)
 
         then:
-        fields.size() == 5
-        fields[0].name == 'debug'
-        fields[1].name == 'instance'
-        fields[2].name == 'config'
-        fields[3].name == 'versionConfig'
-        fields[4].name == 'database'
+        components.size() == 5
+        components[0].name == 'debug'
+        components[1].name == 'instance'
+        components[2].name == 'config'
+        components[3].name == 'versionConfig'
+        components[4].name == 'database'
 
         and:
-        fieldsMap.size() == 5
-        fieldsMap.keySet() == ['debug', 'instance', 'config', 'versionConfig', 'database'].toSet()
+        componentsMap.size() == 5
+        componentsMap.keySet() == ['debug', 'instance', 'config', 'versionConfig', 'database'].toSet()
     }
 
-    def 'test that extractFields of multiply annotated fields throws ApplicationException'() {
+    def 'test that extractComponents of multiply annotated components throws ApplicationException'() {
         given:
         def initializer = new ApplicationInitializer(new DualAnnotatedFieldApplication())
 
         when:
-        initializer.extractFields([:])
+        initializer.extractComponents([:])
 
         then:
         def e = thrown(ApplicationException)
         e.message ==~ /.*'database'.*/
     }
 
-    def 'test that extractFields of repeated component names throws ApplicationException'() {
+    def 'test that extractComponents of repeated component names throws ApplicationException'() {
         given:
         def initializer = new ApplicationInitializer(new RepeatedFieldApplication())
 
         when:
-        initializer.extractFields([:])
+        initializer.extractComponents([:])
 
         then:
         def e = thrown(ApplicationException)
         e.message ==~ /.*'debug'.*${MockApplicationHelper.typeName}.*/
     }
 
-    def 'test that extractFields extracts configured application fields in correct order'() {
+    def 'test that extractComponents extracts configured application components in correct order'() {
         given:
-        def fieldsMap = [:]
+        def componentsMap = [:]
 
         when:
-        def fields = initializer.extractFields(ConfiguredApplication, fieldsMap)
+        def components = initializer.extractComponents(ConfiguredApplication, componentsMap)
 
         then:
-        fields.size() == 2
-        fields[0].name == 'config'
-        fields[1].name == 'versionConfig'
+        components.size() == 2
+        components[0].name == 'config'
+        components[1].name == 'versionConfig'
 
         and:
-        fieldsMap.size() == 2
-        fieldsMap.keySet() == ['config', 'versionConfig'].toSet()
+        componentsMap.size() == 2
+        componentsMap.keySet() == ['config', 'versionConfig'].toSet()
     }
 
     def 'test that extractDependencies of #annotation returns #expected'() {
@@ -111,7 +111,7 @@ class ApplicationInitializerTest extends Specification {
         e.message ==~ /.*${ApplicationInitializer.DEPENDENCIES_FIELD_NAME}.*${component.name}.*${Integer.typeName}.*/
     }
 
-    def 'test that createFieldContext sets dependency variables'() {
+    def 'test that createComponentContext sets dependency variables'() {
         given:
         final path = 'config.section.server.ip'
 
@@ -119,14 +119,14 @@ class ApplicationInitializerTest extends Specification {
         def application = new MockApplication()
         application.config = new MockConfig()
         def target = createNode(application, 'database')
-        target.addDependency(path, new FieldDependency(
+        target.addDependency(path, new ComponentDependency(
                 createNode(application, 'config'),
                 'section.server.ip'
         ))
         def baseContext = new ApplicationContext(application, [existing : 'base value'])
 
         when:
-        def context = ApplicationInitializer.createFieldContext(target, baseContext)
+        def context = ApplicationInitializer.createComponentContext(target, baseContext)
 
         then:
         baseContext.environment == [existing : 'base value']
@@ -139,8 +139,8 @@ class ApplicationInitializerTest extends Specification {
         def database = createNode(application, 'database')
         def config = createNode(application, 'config')
         def debug = createNode(application, 'debug')
-        database.addDependency('config', new FieldDependency(config, ''))
-        config.addDependency('debug', new FieldDependency(debug, ''))
+        database.addDependency('config', new ComponentDependency(config, ''))
+        config.addDependency('debug', new ComponentDependency(debug, ''))
 
         when:
         def sortedNodes = ApplicationInitializer.sortNodes(new LinkedHashSet([database, config, debug]))
@@ -154,31 +154,31 @@ class ApplicationInitializerTest extends Specification {
         def application = new MockApplication()
         def database = createNode(application, 'database')
         def config = createNode(application, 'config')
-        database.addDependency('config', new FieldDependency(config, ''))
-        config.addDependency('database', new FieldDependency(database, ''))
+        database.addDependency('config', new ComponentDependency(config, ''))
+        config.addDependency('database', new ComponentDependency(database, ''))
 
         when:
         ApplicationInitializer.sortNodes(new LinkedHashSet([database, config]))
 
         then:
         def e = thrown(ApplicationException)
-        e.message ==~ /.*Circular dependency.*'database'/
+        e.message ==~ /.*Circular dependency.*'database'.*/
     }
 
-    def 'test that addFieldDependency of a circular dependency throws ApplicationException'() {
+    def 'test that addComponentDependency of a circular dependency throws ApplicationException'() {
         given:
         def application = new MockApplication()
         def node = createNode(application, 'database')
 
         when:
-        ApplicationInitializer.addFieldDependency(node, node, 'database.value')
+        ApplicationInitializer.addComponentDependency(node, node, 'database.value')
 
         then:
         def e = thrown(ApplicationException)
         e.message ==~ /.*'database'.*/
     }
 
-    def 'test that addFieldDependency of an invalid path throws ApplicationException'() {
+    def 'test that addComponentDependency of an invalid path throws ApplicationException'() {
         given:
         def application = new MockApplication()
         application.config = new MockConfig()
@@ -186,18 +186,18 @@ class ApplicationInitializerTest extends Specification {
         def dependency = createNode(application, 'config')
 
         when:
-        ApplicationInitializer.addFieldDependency(target, dependency, 'section.server.missing')
+        ApplicationInitializer.addComponentDependency(target, dependency, 'section.server.missing')
 
         then:
         def e = thrown(ApplicationException)
         e.message ==~ /.*'missing'.*/
     }
 
-    private FieldNode createNode(final MockApplication application, final String fieldName) {
-        new FieldNode(
+    private ComponentNode createNode(final MockApplication application, final String componentName) {
+        new ComponentNode(
                 application,
                 Mock(Annotation),
-                Reflect.on(MockApplication).getField(fieldName),
+                Reflect.on(MockApplication).getField(componentName),
                 Mock(LifecycleHooks)
         )
     }

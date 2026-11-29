@@ -12,13 +12,13 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 /**
- * Identifies a dependency of a field in the application.
+ * Identifies a dependency of a component in the application.
  */
 @Getter(AccessLevel.PACKAGE)
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-final class FieldDependency {
-    private @NotNull FieldNode fieldNode;
+final class ComponentDependency {
+    private @NotNull ComponentNode componentNode;
     private @NotNull String path;
 
     /**
@@ -27,7 +27,7 @@ final class FieldDependency {
      * @return the full path
      */
     public @NotNull String getFullPath() {
-        String basePath = fieldNode.getName();
+        String basePath = componentNode.getName();
         if (!path.isEmpty()) basePath += "." + path;
         return basePath;
     }
@@ -43,7 +43,7 @@ final class FieldDependency {
      * @throws ApplicationException if the value could not be retrieved (due to invalid path)
      */
     public <T> T get() throws ApplicationException {
-        Reflect reflect = Reflect.on((Object) fieldNode.get());
+        Reflect reflect = Reflect.on((Object) componentNode.get());
         String current = path;
         while (!current.isEmpty()) {
             int dotIndex = current.indexOf(".");

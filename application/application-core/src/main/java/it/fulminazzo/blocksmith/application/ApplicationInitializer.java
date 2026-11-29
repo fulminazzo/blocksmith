@@ -22,8 +22,8 @@ final class ApplicationInitializer {
     static final @NotNull String DEPENDENCIES_FIELD_NAME = "dependsOn";
 
     final @NotNull BlocksmithApplication application;
-    final @NotNull Set<FieldNode> fieldNodes = new LinkedHashSet<>();
-    final @NotNull Set<FieldNode> initializedFieldNodes = new LinkedHashSet<>();
+    final @NotNull Set<ComponentNode> componentNodes = new LinkedHashSet<>();
+    final @NotNull Set<ComponentNode> initializedComponentNodes = new LinkedHashSet<>();
 
     @NotNull ApplicationState state = ApplicationState.CREATED;
 
@@ -36,11 +36,11 @@ final class ApplicationInitializer {
 
         state = ApplicationState.LOADING_COMPONENTS;
         ApplicationContext context = new ApplicationContext(application, new HashMap<>());
-        for (FieldNode fieldNode : fieldNodes) {
-            ApplicationContext copy = createFieldContext(fieldNode, context);
-            fieldNode.getLifecycleHooks().getOnStartup().execute(copy, fieldNode);
-            initializedFieldNodes.add(fieldNode);
-            context.addVariable(fieldNode.getName(), fieldNode.get());
+        for (ComponentNode componentNode : componentNodes) {
+            ApplicationContext copy = createComponentContext(componentNode, context);
+            componentNode.getLifecycleHooks().getOnStartup().execute(copy, componentNode);
+            initializedComponentNodes.add(componentNode);
+            context.addVariable(componentNode.getName(), componentNode.get());
         }
 
         state = ApplicationState.STARTING;
@@ -64,28 +64,28 @@ final class ApplicationInitializer {
 
         state = ApplicationState.UNLOADING_COMPONENTS;
         ApplicationContext context = new ApplicationContext(application, new HashMap<>());
-        initializedFieldNodes.forEach(f -> context.addVariable(f.getName(), f.get()));
+        initializedComponentNodes.forEach(f -> context.addVariable(f.getName(), f.get()));
 
-        List<FieldNode> fields = new ArrayList<>(initializedFieldNodes);
-        Collections.reverse(fields);
-        for (FieldNode fieldNode : fields)
+        List<ComponentNode> components = new ArrayList<>(initializedComponentNodes);
+        Collections.reverse(components);
+        for (ComponentNode componentNode : components)
             try {
                 final ApplicationContext copy;
                 try {
-                    copy = createFieldContext(fieldNode, context);
+                    copy = createComponentContext(componentNode, context);
                 } catch (ApplicationException e) {
                     // If an exception occurs, it means something went wrong in the startup phase too.
                     // Do not rethrow the error, just ignore it
                     continue;
                 }
                 try {
-                    fieldNode.getLifecycleHooks().getOnShutdown().execute(copy, fieldNode);
+                    componentNode.getLifecycleHooks().getOnShutdown().execute(copy, componentNode);
                 } catch (ApplicationException e) {
                     errors.add(e);
                 }
             } finally {
-                initializedFieldNodes.remove(fieldNode);
-                context.removeVariable(fieldNode.getName());
+                initializedComponentNodes.remove(componentNode);
+                context.removeVariable(componentNode.getName());
             }
 
         if (!errors.isEmpty()) {
@@ -100,17 +100,19 @@ final class ApplicationInitializer {
     /**
      * Attempts to extract fields as components from the {@link #application} class and its parents.
      *
-     * @return the extracted fields (first sorted by the parents and then by the field name)
+     * @return the extracted components (first sorted by the parents and then by the field name)
      * @throws ApplicationException if a duplicate field name is found
      *                              or a field is annotated with more than one extension annotation
      */
-    @NotNull Set<FieldNode> extractFields(final @NotNull Map<String, FieldNode> fieldsMap) throws ApplicationException {
-        Set<FieldNode> nodes = new LinkedHashSet<>();
+    @NotNull Set<ComponentNode> extractComponents(
+            final @NotNull Map<String, ComponentNode> componentsMap
+    ) throws ApplicationException {
+        Set<ComponentNode> nodes = new LinkedHashSet<>();
 
-        Deque<Collection<FieldNode>> levels = new ArrayDeque<>();
+        Deque<Collection<ComponentNode>> levels = new ArrayDeque<>();
 
         for (Class<?> clazz = application.getClass(); !Object.class.equals(clazz); clazz = clazz.getSuperclass())
-            levels.addFirst(extractFields(clazz, fieldsMap));
+            levels.addFirst(extractComponents(clazz, componentsMap));
 
         levels.forEach(nodes::addAll);
 
@@ -118,24 +120,24 @@ final class ApplicationInitializer {
     }
 
     /**
-     * Attempts to extract fields as components from the given application class.
+     * Attempts to extract components as components from the given application class.
      * <br>
      * A field is only considered a component if it is annotated with an extension annotation
      * (an annotation registered in {@link ExtensionAnnotationRegistry}).
      * A component can have only <b>one extension annotation</b>.
      *
      * @param applicationClass the application class to look into
-     * @param fields           a map containing the currently extracted fields.
+     * @param components       a map containing the currently extracted components.
      *                         It is used to avoid repetition of field names across parents and children
-     * @return the extracted fields sorted by the field name
+     * @return the extracted components sorted by the field name
      * @throws ApplicationException if a duplicate field name is found
      *                              or a field is annotated with more than one extension annotation
      */
-    @NotNull Set<FieldNode> extractFields(
+    @NotNull Set<ComponentNode> extractComponents(
             final @NotNull Class<?> applicationClass,
-            final @NotNull Map<String, FieldNode> fields
+            final @NotNull Map<String, ComponentNode> components
     ) throws ApplicationException {
-        Set<FieldNode> nodes = new TreeSet<>(Comparator.comparing(FieldNode::getName));
+        Set<ComponentNode> nodes = new TreeSet<>(Comparator.comparing(ComponentNode::getName));
         for (Field field : Reflect.on(applicationClass).getInstanceFields()) {
             List<Annotation> annotations = Arrays.stream(field.getAnnotations())
                     .filter(a -> ExtensionAnnotationRegistry.isRegistered(a.annotationType()))
@@ -148,21 +150,21 @@ final class ApplicationInitializer {
                                     + "but only one annotation per field is allowed",
                             fieldName
                     );
-                else if (fields.containsKey(fieldName))
+                else if (components.containsKey(fieldName))
                     throw new ApplicationException(
                             "Found duplicate field '%s' in class %s. Component names must be unique",
                             fieldName, applicationClass.getTypeName()
                     );
                 else {
                     Annotation annotation = annotations.get(0);
-                    FieldNode fieldNode = FieldNode.builder()
+                    ComponentNode componentNode = ComponentNode.builder()
                             .annotation(annotation)
                             .field(field)
                             .application(application)
                             .lifecycleHooks(ExtensionAnnotationRegistry.getHooks(annotation.annotationType()))
                             .build();
-                    fields.put(fieldName, fieldNode);
-                    nodes.add(fieldNode);
+                    components.put(fieldName, componentNode);
+                    nodes.add(componentNode);
                 }
             }
         }
@@ -213,23 +215,23 @@ final class ApplicationInitializer {
     }
 
     /**
-     * Creates a new application context for the given field node.
+     * Creates a new application context for the given component node.
      * <br>
      * The context will created based on the given base context,
-     * setting all the variables required by the field node dependencies
+     * setting all the variables required by the component node dependencies
      * to their respective current values.
      *
-     * @param fieldNode   the field node
-     * @param baseContext the base context
+     * @param componentNode the component node
+     * @param baseContext   the base context
      * @return the new application context
      * @throws ApplicationException if an error occurs while creating the context
      */
-    static @NotNull ApplicationContext createFieldContext(
-            final @NotNull FieldNode fieldNode,
+    static @NotNull ApplicationContext createComponentContext(
+            final @NotNull ComponentNode componentNode,
             final @NotNull ApplicationContext baseContext
     ) throws ApplicationException {
         ApplicationContext copy = baseContext.copy();
-        for (Map.Entry<String, FieldDependency> entry : fieldNode.getDependencies().entrySet())
+        for (Map.Entry<String, ComponentDependency> entry : componentNode.getDependencies().entrySet())
             copy.addVariable(entry.getKey(), entry.getValue().get());
         return copy;
     }
@@ -241,50 +243,50 @@ final class ApplicationInitializer {
      * @return the sorted set of nodes
      * @throws ApplicationException if a circular dependency is detected
      */
-    static @NotNull Set<FieldNode> sortNodes(final @NotNull Set<FieldNode> nodes) throws ApplicationException {
-        final Set<FieldNode> sortedNodes = new LinkedHashSet<>();
-        final Map<FieldNode, VisitState> nodeStates = new HashMap<>();
+    static @NotNull Set<ComponentNode> sortNodes(final @NotNull Set<ComponentNode> nodes) throws ApplicationException {
+        final Set<ComponentNode> sortedNodes = new LinkedHashSet<>();
+        final Map<ComponentNode, VisitState> nodeStates = new HashMap<>();
         nodes.forEach(n -> nodeStates.put(n, VisitState.WHITE));
-        for (FieldNode node : nodes) sortSingleNode(nodeStates, sortedNodes, node);
+        for (ComponentNode node : nodes) sortSingleNode(nodeStates, sortedNodes, node);
         return sortedNodes;
     }
 
     /**
-     * Adds the given field dependency to the target field node.
+     * Adds the given component dependency to the target component node.
      *
-     * @param target         the target field node
-     * @param dependencyNode the dependency field node
+     * @param target         the target component node
+     * @param dependencyNode the dependency component node
      * @param path           the path of the dependency
      * @throws ApplicationException if a circular dependency is detected or
      *                              the path is invalid (no such field or method found)
      */
-    static void addFieldDependency(
-            final @NotNull FieldNode target,
-            final @NotNull FieldNode dependencyNode,
+    static void addComponentDependency(
+            final @NotNull ComponentNode target,
+            final @NotNull ComponentNode dependencyNode,
             final @NotNull String path
     ) throws ApplicationException {
-        FieldDependency dependency = new FieldDependency(dependencyNode, path);
+        ComponentDependency dependency = new ComponentDependency(dependencyNode, path);
         target.addDependency(path, dependency);
         dependency.get();
     }
 
     private static void sortSingleNode(
-            final @NotNull Map<FieldNode, VisitState> nodeStates,
-            final @NotNull Set<FieldNode> sortedNodes,
-            final @NotNull FieldNode fieldNode
+            final @NotNull Map<ComponentNode, VisitState> nodeStates,
+            final @NotNull Set<ComponentNode> sortedNodes,
+            final @NotNull ComponentNode componentNode
     ) throws ApplicationException {
-        VisitState visitState = nodeStates.get(fieldNode);
+        VisitState visitState = nodeStates.get(componentNode);
         if (visitState == VisitState.BLACK) return;
         else if (visitState == VisitState.GRAY)
             throw new ApplicationException(
                     "Circular dependency detected for component '%s': a component cannot depend on itself",
-                    fieldNode.getName()
+                    componentNode.getName()
             );
-        nodeStates.put(fieldNode, VisitState.GRAY);
-        for (FieldDependency dependency : fieldNode.getDependencies().values())
-            sortSingleNode(nodeStates, sortedNodes, dependency.getFieldNode());
-        sortedNodes.add(fieldNode);
-        nodeStates.put(fieldNode, VisitState.BLACK);
+        nodeStates.put(componentNode, VisitState.GRAY);
+        for (ComponentDependency dependency : componentNode.getDependencies().values())
+            sortSingleNode(nodeStates, sortedNodes, dependency.getComponentNode());
+        sortedNodes.add(componentNode);
+        nodeStates.put(componentNode, VisitState.BLACK);
     }
 
     private enum VisitState {
