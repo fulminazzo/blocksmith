@@ -4,11 +4,77 @@ import it.fulminazzo.blocksmith.application.annotation.Empty
 import it.fulminazzo.blocksmith.application.annotation.InvalidDependency
 import it.fulminazzo.blocksmith.application.annotation.ManyDependencies
 import it.fulminazzo.blocksmith.application.annotation.OneDependency
+import it.fulminazzo.blocksmith.reflect.Reflect
 import spock.lang.Specification
 
 import java.lang.annotation.Annotation
 
 class ApplicationInitializerTest extends Specification {
+    private ApplicationInitializer initializer = new ApplicationInitializer(Mock(BlocksmithApplication))
+
+    def 'test that extractFields extracts fields in correct order'() {
+        given:
+        def initializer = new ApplicationInitializer(new MockApplication())
+
+        and:
+        final fieldsMap = [:]
+
+        when:
+        def fields = initializer.extractFields(fieldsMap)
+
+        then:
+        fields.size() == 5
+        fields[0].name == 'debug'
+        fields[1].name == 'instance'
+        fields[2].name == 'config'
+        fields[3].name == 'versionConfig'
+        fields[4].name == 'database'
+
+        and:
+        fieldsMap.size() == 5
+        fieldsMap.keySet() == ['debug', 'instance', 'config', 'versionConfig', 'database'].toSet()
+    }
+
+    def 'test that extractFields of multiply annotated fields throws ApplicationException'() {
+        given:
+        def initializer = new ApplicationInitializer(new DualAnnotatedFieldApplication())
+
+        when:
+        initializer.extractFields([:])
+
+        then:
+        def e = thrown(ApplicationException)
+        e.message ==~ /.*'database'.*/
+    }
+
+    def 'test that extractFields of repeated component names throws ApplicationException'() {
+        given:
+        def initializer = new ApplicationInitializer(new RepeatedFieldApplication())
+
+        when:
+        initializer.extractFields([:])
+
+        then:
+        def e = thrown(ApplicationException)
+        e.message ==~ /.*'debug'.*${MockApplicationHelper.typeName}.*/
+    }
+
+    def 'test that extractFields extracts configured application fields in correct order'() {
+        given:
+        def fieldsMap = [:]
+
+        when:
+        def fields = initializer.extractFields(ConfiguredApplication, fieldsMap)
+
+        then:
+        fields.size() == 2
+        fields[0].name == 'config'
+        fields[1].name == 'versionConfig'
+
+        and:
+        fieldsMap.size() == 2
+        fieldsMap.keySet() == ['config', 'versionConfig'].toSet()
+    }
 
     def 'test that extractDependencies of #annotation returns #expected'() {
         given:
@@ -67,32 +133,6 @@ class ApplicationInitializerTest extends Specification {
         context.environment == baseContext.environment + [(path) : '127.0.0.1']
     }
 
-    def 'test that addFieldDependency correctly adds valid dependency'() {
-        given:
-        def application = new MockApplication()
-        application.config = new MockConfig()
-        def target = createNode(application, 'database')
-        def dependency = createNode(application, 'config')
-
-        when:
-        ApplicationInitializer.addFieldDependency(target, dependency, path)
-
-        then:
-        def fieldDependency = target.getDependencies().get(path)
-        fieldDependency != null
-        fieldDependency.path == expectedPath
-
-        and:
-        target.getDependencies().size() == 1
-
-        where:
-        path                       || expectedPath
-        'config'                   || ''
-        'config.section'           || 'section'
-        'config.section.server'    || 'section.server'
-        'config.section.server.ip' || 'section.server.ip'
-    }
-
     def 'test that addFieldDependency of a circular dependency throws ApplicationException'() {
         given:
         def application = new MockApplication()
@@ -114,7 +154,7 @@ class ApplicationInitializerTest extends Specification {
         def dependency = createNode(application, 'config')
 
         when:
-        ApplicationInitializer.addFieldDependency(target, dependency, 'config.section.server.missing')
+        ApplicationInitializer.addFieldDependency(target, dependency, 'section.server.missing')
 
         then:
         def e = thrown(ApplicationException)

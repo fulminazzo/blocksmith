@@ -14,7 +14,6 @@ import java.util.stream.Collectors;
 
 //TODO: documentation
 //TODO: implement initialize
-//TODO: test extractFields
 //TODO: test start
 //TODO: test stop
 @RequiredArgsConstructor
@@ -23,8 +22,8 @@ final class ApplicationInitializer {
     static final @NotNull String DEPENDENCIES_FIELD_NAME = "dependsOn";
 
     final @NotNull BlocksmithApplication application;
-    final @NotNull List<FieldNode> fieldNodes = new ArrayList<>();
-    final @NotNull List<FieldNode> initializedFieldNodes = new ArrayList<>();
+    final @NotNull Set<FieldNode> fieldNodes = new LinkedHashSet<>();
+    final @NotNull Set<FieldNode> initializedFieldNodes = new LinkedHashSet<>();
 
     @NotNull ApplicationState state = ApplicationState.CREATED;
 
@@ -98,12 +97,46 @@ final class ApplicationInitializer {
         state = ApplicationState.INITIALIZED;
     }
 
+    /**
+     * Attempts to extract fields as components from the {@link #application} class and its parents.
+     *
+     * @return the extracted fields (first sorted by the parents and then by the field name)
+     * @throws ApplicationException if a duplicate field name is found
+     *                              or a field is annotated with more than one extension annotation
+     */
+    @NotNull Set<FieldNode> extractFields(final @NotNull Map<String, FieldNode> fieldsMap) throws ApplicationException {
+        Set<FieldNode> nodes = new LinkedHashSet<>();
+
+        Deque<Collection<FieldNode>> levels = new ArrayDeque<>();
+
+        for (Class<?> clazz = application.getClass(); !Object.class.equals(clazz); clazz = clazz.getSuperclass())
+            levels.addFirst(extractFields(clazz, fieldsMap));
+
+        levels.forEach(nodes::addAll);
+
+        return nodes;
+    }
+
+    /**
+     * Attempts to extract fields as components from the given application class.
+     * <br>
+     * A field is only considered a component if it is annotated with an extension annotation
+     * (an annotation registered in {@link ExtensionAnnotationRegistry}).
+     * A component can have only <b>one extension annotation</b>.
+     *
+     * @param applicationClass the application class to look into
+     * @param fields           a map containing the currently extracted fields.
+     *                         It is used to avoid repetition of field names across parents and children
+     * @return the extracted fields sorted by the field name
+     * @throws ApplicationException if a duplicate field name is found
+     *                              or a field is annotated with more than one extension annotation
+     */
     @NotNull Set<FieldNode> extractFields(
-            final @NotNull Class<?> clazz,
+            final @NotNull Class<?> applicationClass,
             final @NotNull Map<String, FieldNode> fields
     ) throws ApplicationException {
         Set<FieldNode> nodes = new TreeSet<>(Comparator.comparing(FieldNode::getName));
-        for (Field field : Reflect.on(clazz).getInstanceFields()) {
+        for (Field field : Reflect.on(applicationClass).getInstanceFields()) {
             List<Annotation> annotations = Arrays.stream(field.getAnnotations())
                     .filter(a -> ExtensionAnnotationRegistry.isRegistered(a.annotationType()))
                     .collect(Collectors.toList());
@@ -118,7 +151,7 @@ final class ApplicationInitializer {
                 else if (fields.containsKey(fieldName))
                     throw new ApplicationException(
                             "Found duplicate field '%s' in class %s. Component names must be unique",
-                            fieldName, clazz.getTypeName()
+                            fieldName, applicationClass.getTypeName()
                     );
                 else {
                     Annotation annotation = annotations.get(0);
@@ -126,21 +159,14 @@ final class ApplicationInitializer {
                             .annotation(annotation)
                             .field(field)
                             .application(application)
-                            .lifecycleHooks(ExtensionAnnotationRegistry.getHooks(annotation.getClass()))
+                            .lifecycleHooks(ExtensionAnnotationRegistry.getHooks(annotation.annotationType()))
                             .build();
                     fields.put(fieldName, fieldNode);
                     nodes.add(fieldNode);
                 }
             }
-            return nodes;
         }
-
-        Class<?> superClass = clazz.getSuperclass();
-        if (!Object.class.equals(superClass)) {
-            Set<FieldNode> finalNodes = extractFields(superClass, fields);
-            finalNodes.addAll(nodes);
-            return finalNodes;
-        } else return new LinkedHashSet<>(nodes);
+        return nodes;
     }
 
     private void checkState(final ApplicationState @NotNull ... states) throws ApplicationException {
@@ -210,9 +236,6 @@ final class ApplicationInitializer {
 
     /**
      * Adds the given field dependency to the target field node.
-     * <br>
-     * If the path is in dot notation, the name is removed before
-     * setting it as the {@link FieldDependency} path.
      *
      * @param target         the target field node
      * @param dependencyNode the dependency field node
@@ -225,9 +248,7 @@ final class ApplicationInitializer {
             final @NotNull FieldNode dependencyNode,
             final @NotNull String path
     ) throws ApplicationException {
-        int index = path.indexOf(".");
-        String actualPath = index != -1 ? path.substring(index + 1) : "";
-        FieldDependency dependency = new FieldDependency(dependencyNode, actualPath);
+        FieldDependency dependency = new FieldDependency(dependencyNode, path);
         target.addDependency(path, dependency);
         dependency.get();
     }
