@@ -14,10 +14,10 @@ import java.lang.reflect.Method;
 /**
  * Identifies a dependency of a field in the application.
  */
+@Getter(AccessLevel.PACKAGE)
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 final class FieldDependency {
-    @Getter(AccessLevel.PACKAGE)
     private @NotNull FieldNode fieldNode;
     private @NotNull String path;
 

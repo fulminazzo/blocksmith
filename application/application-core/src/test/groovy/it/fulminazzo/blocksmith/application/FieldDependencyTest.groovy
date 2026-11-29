@@ -37,7 +37,7 @@ class FieldDependencyTest extends Specification {
         'getSection().getServer().getIp()' | new MockConfig()
     }
 
-    def 'test that get throws ApplicationException for method not found'() {
+    def 'test that get of method not found throws ApplicationException'() {
         given:
         def node = Mock(FieldNode) { it.get() >> new MockConfig.MockSection() }
 
@@ -52,7 +52,7 @@ class FieldDependencyTest extends Specification {
         e.message ==~ /.*methodThatDoesNotExist.*\Q${MockConfig.ServerConfig.typeName}\E.*/
     }
 
-    def 'test that get throws ApplicationException for field not found'() {
+    def 'test that get of field not found throws ApplicationException'() {
         given:
         def node = Mock(FieldNode) { it.get() >> new MockConfig.MockSection() }
 
