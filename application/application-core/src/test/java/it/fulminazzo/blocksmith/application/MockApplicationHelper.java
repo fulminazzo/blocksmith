@@ -5,7 +5,7 @@ import it.fulminazzo.blocksmith.application.annotation.Empty;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("unused")
-abstract class MockApplicationHelper extends DelegateApplication implements LifecycleApplication {
+abstract class MockApplicationHelper extends DelegateApplication {
 
     @Empty
     @Nullable MockApplicationHelper instance;

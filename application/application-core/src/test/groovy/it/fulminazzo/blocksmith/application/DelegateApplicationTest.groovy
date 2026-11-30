@@ -36,6 +36,16 @@ class DelegateApplicationTest extends Specification {
 
     static final class TestApplication extends DelegateApplication {
 
+        @Override
+        void onStartup() throws ApplicationException {
+            // no logic, application for testing purposes
+        }
+
+        @Override
+        void onShutdown() throws ApplicationException {
+            // no logic, application for testing purposes
+        }
+
     }
 
 }

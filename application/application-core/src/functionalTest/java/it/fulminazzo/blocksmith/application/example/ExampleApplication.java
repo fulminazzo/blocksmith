@@ -1,13 +1,12 @@
 package it.fulminazzo.blocksmith.application.example;
 
-import it.fulminazzo.blocksmith.application.LifecycleApplication;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * Mock class representing the entrypoint of the application.
  */
-public final class ExampleApplication extends ConfiguredApplication implements LifecycleApplication {
+public final class ExampleApplication extends ConfiguredApplication {
 
     @Getter
     @DatabaseAnnotation(dependsOn = "config.database")

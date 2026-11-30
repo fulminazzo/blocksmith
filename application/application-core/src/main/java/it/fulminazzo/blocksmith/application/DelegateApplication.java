@@ -1,6 +1,5 @@
 package it.fulminazzo.blocksmith.application;
 
-import lombok.AccessLevel;
 import lombok.Setter;
 import lombok.experimental.Delegate;
 import org.jetbrains.annotations.NotNull;
@@ -11,8 +10,8 @@ import org.jetbrains.annotations.Nullable;
  *
  * @see Application
  */
-public abstract class DelegateApplication implements Application {
-    @Setter(AccessLevel.PACKAGE)
+public abstract class DelegateApplication implements LifecycleApplication {
+    @Setter
     @Nullable Application delegate;
 
     @Delegate
