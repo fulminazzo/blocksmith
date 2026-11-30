@@ -124,7 +124,7 @@ abstract class ConfigurationAdapterIntegrationTest extends Specification {
         noExceptionThrown()
 
         and:
-        actual.trim() == expected
+        actual.trim().readLines() == expected.readLines()
     }
 
     def 'test that store correctly saves file'() {

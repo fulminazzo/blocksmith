@@ -41,7 +41,7 @@ class BeanConfigurationBuilderTest extends Specification {
         then:
         def field = builder.fields['version']
         field != null
-        field.toString() == '//TODO: auto-updated, handle migrations manually\n' +
+        field.toString().replace('\r\n', '\n') == '//TODO: auto-updated, handle migrations manually\n' +
                 'public static ConfigVersion version = ConfigVersion.of(2.0);'
     }
 
@@ -61,7 +61,7 @@ class BeanConfigurationBuilderTest extends Specification {
         then:
         def field = builder.fields['version']
         field != null
-        field.toString() == '//TODO: auto-generated, handle migrations manually\n' +
+        field.toString().replace('\r\n', '\n') == '//TODO: auto-generated, handle migrations manually\n' +
                 'public static ConfigVersion version = ConfigVersion.of(2.0);'
     }
 
@@ -132,21 +132,21 @@ class BeanConfigurationBuilderTest extends Specification {
         then:
         def field = builder.fields['nested']
         field != null
-        field.toString() == '@Annotation(true)\n' +
+        field.toString().replace('\r\n', '\n') == '@Annotation(true)\n' +
                 '@Comment("Updated comment")\n' +
                 'public Nested nested = new Nested();'
 
         and:
         def getter = builder.methods['getNested']
         getter != null
-        getter.toString() == 'protected final Nested getNested() {\n' +
+        getter.toString().replace('\r\n', '\n') == 'protected final Nested getNested() {\n' +
                 '    throw new UnsupportedOperationException();\n' +
                 '}'
 
         and:
         def setter = builder.methods['setNested']
         setter != null
-        setter.toString() == 'private void setNested(final Nested nested) {\n' +
+        setter.toString().replace('\r\n', '\n') == 'private void setNested(final Nested nested) {\n' +
                 '    throw new UnsupportedOperationException();\n' +
                 '}'
 
@@ -168,20 +168,20 @@ class BeanConfigurationBuilderTest extends Specification {
         then:
         def field = builder.fields['nested']
         field != null
-        field.toString() == '@Comment("Nested config")\n' +
+        field.toString().replace('\r\n', '\n') == '@Comment("Nested config")\n' +
                 'private Nested nested = new Nested();'
 
         and:
         def getter = builder.methods['getNested']
         getter != null
-        getter.toString() == 'public Nested getNested() {' +
+        getter.toString().replace('\r\n', '\n') == 'public Nested getNested() {' +
                 '\n    return nested;\n' +
                 '}'
 
         and:
         def setter = builder.methods['setNested']
         setter != null
-        setter.toString() == 'public void setNested(final Nested nested) {' +
+        setter.toString().replace('\r\n', '\n') == 'public void setNested(final Nested nested) {' +
                 '\n    this.nested = nested;\n' +
                 '}'
 
@@ -233,21 +233,21 @@ class BeanConfigurationBuilderTest extends Specification {
         then:
         def field = builder.fields['object']
         field != null
-        field.toString() == '@Annotation(true)\n' +
+        field.toString().replace('\r\n', '\n') == '@Annotation(true)\n' +
                 '@Comment("Hello, world!")\n' +
                 "public $type object = ${builder.getInitializer(value)};"
 
         and:
         def getter = builder.methods['getObject']
         getter != null
-        getter.toString() == "protected final $type getObject() {\n" +
+        getter.toString().replace('\r\n', '\n') == "protected final $type getObject() {\n" +
                 '    throw new UnsupportedOperationException();\n' +
                 '}'
 
         and:
         def setter = builder.methods['setObject']
         setter != null
-        setter.toString() == "private void setObject(final $type object) {\n" +
+        setter.toString().replace('\r\n', '\n') == "private void setObject(final $type object) {\n" +
                 '    throw new UnsupportedOperationException();\n' +
                 '}'
 
@@ -274,20 +274,20 @@ class BeanConfigurationBuilderTest extends Specification {
         then:
         def field = builder.fields['object']
         field != null
-        field.toString() == '@Comment("Hello, world!")\n' +
+        field.toString().replace('\r\n', '\n') == '@Comment("Hello, world!")\n' +
                 "private $type object = ${builder.getInitializer(value)};"
 
         and:
         def getter = builder.methods['getObject']
         getter != null
-        getter.toString() == "public $type getObject() {\n" +
+        getter.toString().replace('\r\n', '\n') == "public $type getObject() {\n" +
                 '    return object;\n' +
                 '}'
 
         and:
         def setter = builder.methods['setObject']
         setter != null
-        setter.toString() == "public void setObject(final $type object) {\n" +
+        setter.toString().replace('\r\n', '\n') == "public void setObject(final $type object) {\n" +
                 '    this.object = object;\n' +
                 '}'
 
