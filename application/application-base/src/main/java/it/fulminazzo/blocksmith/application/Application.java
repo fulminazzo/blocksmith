@@ -14,6 +14,15 @@ import java.io.File;
 public interface Application {
 
     /**
+     * Gets the full name of the application.
+     *
+     * @return the full name
+     */
+    default @NotNull String getFullName() {
+        return String.format("%s v%s", getName(), getVersion());
+    }
+
+    /**
      * Gets the name of the application.
      *
      * @return the name
