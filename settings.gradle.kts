@@ -40,5 +40,9 @@ include(
     "application",
 
     "application:application-base",
-    "application:application-core"
+    "application:application-core",
+
+    "application:application-bukkit",
+    "application:application-bungeecord",
+    "application:application-velocity"
 )
