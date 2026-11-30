@@ -4,7 +4,7 @@ import it.fulminazzo.blocksmith.reflect.Reflect
 import it.fulminazzo.blocksmith.reflect.ReflectException
 import spock.lang.Specification
 
-class BlocksmithApplicationTest extends Specification {
+class DelegateApplicationTest extends Specification {
 
     def 'test that #method.name is delegated'() {
         given:
@@ -34,17 +34,7 @@ class BlocksmithApplicationTest extends Specification {
         (e.cause instanceof IllegalStateException)
     }
 
-    static final class TestApplication extends BlocksmithApplication {
-
-        @Override
-        void onStartup() {
-            // no logic
-        }
-
-        @Override
-        void onShutdown() {
-            // no logic
-        }
+    static final class TestApplication extends DelegateApplication {
 
     }
 

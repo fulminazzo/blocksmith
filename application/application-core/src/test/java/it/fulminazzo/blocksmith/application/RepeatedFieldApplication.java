@@ -10,14 +10,4 @@ final class RepeatedFieldApplication extends ConfiguredApplication {
     @SuppressFBWarnings("URF_UNREAD_FIELD")
     boolean debug = false;
 
-    @Override
-    public void onStartup() {
-        // no logic, application for testing purposes
-    }
-
-    @Override
-    public void onShutdown() {
-        // no logic, application for testing purposes
-    }
-
 }

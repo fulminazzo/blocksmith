@@ -16,14 +16,15 @@ import java.util.stream.Collectors;
  * Initializes the application internal components and handles their lifecycle.
  * For internal use only.
  *
- * @see BlocksmithApplication
+ * @see LifecycleApplication
+ * @see ApplicationState
  */
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 final class ApplicationInitializer {
     static final @NotNull String DEPENDENCIES_FIELD_NAME = "dependsOn";
 
-    final @NotNull BlocksmithApplication application;
+    final @NotNull LifecycleApplication application;
     final @NotNull Set<ComponentNode> componentNodes = new LinkedHashSet<>();
     final @NotNull Set<ComponentNode> initializedComponentNodes = new LinkedHashSet<>();
 
@@ -61,7 +62,7 @@ final class ApplicationInitializer {
      * Starts the application.
      * <br>
      * First it loads and initializes all the components.
-     * Then it calls {@link BlocksmithApplication#onStartup()}.
+     * Then it calls {@link LifecycleApplication#onStartup()}.
      * <br>
      * Requires the state to be {@link ApplicationState#INITIALIZED}.
      *
@@ -88,7 +89,7 @@ final class ApplicationInitializer {
     /**
      * Stops the application.
      * <br>
-     * If the application has been fully started, first it calls {@link BlocksmithApplication#onShutdown()}.
+     * If the application has been fully started, first it calls {@link LifecycleApplication#onShutdown()}.
      * Then it unloads the initialized components in reverse order.
      * <br>
      * Requires the state to be {@link ApplicationState#STARTED}, {@link ApplicationState#STARTING},

@@ -8,7 +8,7 @@ import it.fulminazzo.blocksmith.reflect.Reflect
 import spock.lang.Specification
 
 class ApplicationInitializerFunctionalTest extends Specification {
-    private final BlocksmithApplication application = new ExampleApplication()
+    private final LifecycleApplication application = new ExampleApplication()
     private final ApplicationInitializer initializer = new ApplicationInitializer(application)
 
     def 'test full initialize start-stop cycle'() {

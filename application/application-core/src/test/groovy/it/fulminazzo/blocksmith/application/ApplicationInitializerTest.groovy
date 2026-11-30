@@ -10,13 +10,13 @@ import spock.lang.Specification
 import java.lang.annotation.Annotation
 
 class ApplicationInitializerTest extends Specification {
-    private ApplicationInitializer initializer = new ApplicationInitializer(Mock(BlocksmithApplication))
+    private ApplicationInitializer initializer = new ApplicationInitializer(Mock(LifecycleApplication))
 
     def 'test that stop suppresses application and component shutdown exceptions'() {
         given:
         def applicationException = new ApplicationException('application shutdown failed')
         def componentException = new ApplicationException('component shutdown failed')
-        def application = Mock(BlocksmithApplication) {
+        def application = Mock(LifecycleApplication) {
             onShutdown() >> { throw applicationException }
         }
 
@@ -44,7 +44,7 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that stop does not call application shutdown before application is started'() {
         given:
-        def application = Mock(BlocksmithApplication)
+        def application = Mock(LifecycleApplication)
         initializer = new ApplicationInitializer(application)
         initializer.state = ApplicationState.LOADING_COMPONENTS
 
