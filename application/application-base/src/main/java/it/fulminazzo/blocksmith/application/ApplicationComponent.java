@@ -20,6 +20,17 @@ import java.lang.annotation.Annotation;
 public interface ApplicationComponent {
 
     /**
+     * Assuming the annotation of this component had a 'dependsOn' attribute,
+     * this method will return the dependency that matches the given class.
+     *
+     * @param dependencyClass the class of the dependency to retrieve
+     * @param <T>             the type of the dependency
+     * @return the dependency
+     * @throws ApplicationException if no such dependency could be found
+     */
+    <T> T getDependency(final @NotNull Class<T> dependencyClass) throws ApplicationException;
+
+    /**
      * Gets the annotation used to mark this component.
      *
      * @return the annotation

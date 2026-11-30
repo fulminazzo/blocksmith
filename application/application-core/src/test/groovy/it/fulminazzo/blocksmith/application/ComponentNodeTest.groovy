@@ -32,6 +32,35 @@ class ComponentNodeTest extends Specification {
         e.message ==~ /.*'config'.*/
     }
 
+    def 'test that getDependency returns the value matching the requested field type'() {
+        given:
+        def application = new MockApplication()
+        application.config = new MockConfig()
+        def dependencyNode = new ComponentNode(
+                application,
+                Mock(Annotation),
+                ConfiguredApplication.getDeclaredField('config'),
+                Mock(LifecycleHooks)
+        )
+        def node = createNode()
+        node.addDependency('config.section.server', new ComponentDependency(dependencyNode, 'section.server'))
+
+        expect:
+        node.getDependency(MockConfig.ServerConfig) == application.config.section.server
+    }
+
+    def 'test that getDependency throws ApplicationException when no matching dependency exists'() {
+        given:
+        def node = createNode()
+
+        when:
+        node.getDependency(MockConfig)
+
+        then:
+        def e = thrown(ApplicationException)
+        e.message ==~ /.*'${MockConfig.name}'.*/
+    }
+
     ComponentNode createNode() {
         return new ComponentNode(
                 Mock(Application),

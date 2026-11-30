@@ -10,6 +10,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Type;
 
 /**
  * Identifies a dependency of a component in the application.
@@ -27,6 +28,15 @@ final class ComponentDependency {
      * @throws ApplicationException if it fails
      */
     public void resolve() throws ApplicationException {
+        getType();
+    }
+
+    /**
+     * Gets the type of the dependency.
+     *
+     * @return the type
+     */
+    public @NotNull Type getType() throws ApplicationException {
         Reflect reflect = Reflect.on(componentNode.getType());
         String current = path;
         while (!current.isEmpty()) {
@@ -39,6 +49,7 @@ final class ComponentDependency {
                 current = "";
             }
         }
+        return reflect.getType();
     }
 
     /**

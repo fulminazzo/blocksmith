@@ -54,6 +54,14 @@ final class ComponentNode implements ApplicationComponent {
         return field.getType();
     }
 
+    @Override
+    public <T> T getDependency(final @NotNull Class<T> dependencyClass) throws ApplicationException {
+        for (final ComponentDependency dependency : dependencies.values())
+            if (Reflect.on(dependency.getType()).extendsType(dependencyClass))
+                return dependency.get();
+        throw new ApplicationException("Could not find dependency of type '%s'", dependencyClass.getName());
+    }
+
     @SuppressWarnings("unchecked")
     @Override
     public @NotNull <A extends Annotation> A getAnnotation() {

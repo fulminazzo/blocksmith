@@ -11,12 +11,11 @@ import java.lang.annotation.Annotation;
  * Registers the {@link DatabaseAnnotation} annotation.
  */
 public final class DatabaseAnnotationRegister implements ExtensionAnnotationRegister {
-    
+
     @Override
     public @NotNull ExtensionAnnotationHook onStartup() {
-        return (context, component) -> {
-            DatabaseAnnotation annotation = component.getAnnotation();
-            Config.DatabaseConfig config = context.get(annotation.dependsOn(), Config.DatabaseConfig.class);
+        return (_, component) -> {
+            Config.DatabaseConfig config = component.getDependency(Config.DatabaseConfig.class);
             Database database = component.get();
             try {
                 database.setIp(config.ip());
@@ -38,5 +37,5 @@ public final class DatabaseAnnotationRegister implements ExtensionAnnotationRegi
     public @NotNull Class<? extends Annotation> getAnnotationType() {
         return DatabaseAnnotation.class;
     }
-    
+
 }

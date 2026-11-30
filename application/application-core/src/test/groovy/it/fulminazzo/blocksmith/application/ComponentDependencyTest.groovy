@@ -37,6 +37,17 @@ class ComponentDependencyTest extends Specification {
         'getSection().getServer().getIp()' | MockConfig
     }
 
+    def 'test that getType returns the type at the end of the dependency path'() {
+        given:
+        def node = Mock(ComponentNode) { it.type >> MockConfig }
+
+        and:
+        def dependency = new ComponentDependency(node, 'section.server')
+
+        expect:
+        dependency.type == MockConfig.ServerConfig
+    }
+
     def 'test that resolve of method not found throws ApplicationException'() {
         given:
         def node = Mock(ComponentNode) { it.type >> MockConfig.MockSection }
