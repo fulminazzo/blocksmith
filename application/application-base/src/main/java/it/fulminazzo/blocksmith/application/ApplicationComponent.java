@@ -45,13 +45,37 @@ public interface ApplicationComponent {
     @NotNull String getName();
 
     /**
-     * Gets the current value of the dependency.
+     * Gets the current value of the component.
      * Based on how it is defined, it may be {@code null}.
      *
      * @param <T> the type of the value
-     * @return the value of the dependency
+     * @return the value of the component
      */
     <T> T get();
+
+    /**
+     * Gets the current value of the component cast to the given type.
+     *
+     * @param type the expected type of the value
+     * @param <T>  the type of the value
+     * @return the value, or {@code null} if it was not initialized yet
+     * @throws ApplicationException if the value was not of the expected type
+     */
+    default <T> T get(final @NotNull Class<T> type) throws ApplicationException {
+        Object value = get();
+        if (value == null) return null;
+        try {
+            return type.cast(value);
+        } catch (ClassCastException e) {
+            Object converted = ApplicationUtils.tryConvertNumeric(value, type);
+            if (converted != null) return type.cast(converted);
+            throw new ApplicationException("Invalid type for component '%s': expected %s but got %s",
+                    getName(),
+                    type.getName(),
+                    value.getClass().getName()
+            );
+        }
+    }
 
     /**
      * Sets the value of the component.
