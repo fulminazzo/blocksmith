@@ -1,5 +1,7 @@
-package it.fulminazzo.blocksmith.application;
+package it.fulminazzo.blocksmith.application.dependency;
 
+import it.fulminazzo.blocksmith.application.ApplicationException;
+import it.fulminazzo.blocksmith.application.ComponentNode;
 import it.fulminazzo.blocksmith.reflect.Reflect;
 import it.fulminazzo.blocksmith.reflect.ReflectException;
 import lombok.AccessLevel;
@@ -13,14 +15,33 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 
 /**
- * Identifies a dependency of a component in the application.
+ * Identifies a dependency of an application component.
+ *
+ * @see ComponentNode
  */
-@Getter(AccessLevel.PACKAGE)
+@Getter
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-final class ComponentDependency {
-    private @NotNull ComponentNode componentNode;
-    private @NotNull String path;
+public abstract class ComponentDependency {
+    @NotNull String path;
+
+    /**
+     * Gets the actual type of the base dependency.
+     * <br>
+     * This type will be used as anchor point for {@link #getType()}.
+     *
+     * @return the type of the base dependency
+     */
+    protected abstract @NotNull Type getDependencyType();
+
+    /**
+     * Gets the actual value of the base dependency.
+     * <br>
+     * This type will be used as anchor point for {@link #get()}.
+     *
+     * @return the value of the base dependency
+     */
+    protected abstract @NotNull Object getBaseDependency();
 
     /**
      * Attempts to resolve the dependency path.
@@ -37,7 +58,7 @@ final class ComponentDependency {
      * @return the type
      */
     public @NotNull Type getType() throws ApplicationException {
-        Reflect reflect = Reflect.on(componentNode.getType());
+        Reflect reflect = Reflect.on(getDependencyType());
         String current = path;
         while (!current.isEmpty()) {
             int dotIndex = current.indexOf(".");
@@ -58,9 +79,7 @@ final class ComponentDependency {
      * @return the full path
      */
     public @NotNull String getFullPath() {
-        String basePath = componentNode.getName();
-        if (!path.isEmpty()) basePath += "." + path;
-        return basePath;
+        return path;
     }
 
     /**
@@ -74,7 +93,7 @@ final class ComponentDependency {
      * @throws ApplicationException if the value could not be retrieved (due to invalid path)
      */
     public <T> T get() throws ApplicationException {
-        Reflect reflect = Reflect.on((Object) componentNode.get());
+        Reflect reflect = Reflect.on(getBaseDependency());
         String current = path;
         while (!current.isEmpty()) {
             int dotIndex = current.indexOf(".");

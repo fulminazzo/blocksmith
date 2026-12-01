@@ -1,5 +1,6 @@
 package it.fulminazzo.blocksmith.application
 
+import it.fulminazzo.blocksmith.application.dependency.ComponentNodeDependency
 import it.fulminazzo.blocksmith.application.example.ConfigAnnotation
 import it.fulminazzo.blocksmith.application.example.ConfiguredApplication
 import it.fulminazzo.blocksmith.application.example.DatabaseAnnotation
@@ -75,7 +76,7 @@ class ApplicationInitializerFunctionalTest extends Specification {
         )
         databaseComponent.addDependency(
                 'config.database',
-                new ComponentDependency(configComponent, 'database')
+                new ComponentNodeDependency('database', configComponent)
         )
 
         and:
@@ -120,7 +121,7 @@ class ApplicationInitializerFunctionalTest extends Specification {
         )
         databaseComponent.addDependency(
                 'config.database',
-                new ComponentDependency(configComponent, 'database')
+                new ComponentNodeDependency('database', configComponent)
         )
 
         and:

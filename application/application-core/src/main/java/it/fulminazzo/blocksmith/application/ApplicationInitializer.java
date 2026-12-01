@@ -1,5 +1,7 @@
 package it.fulminazzo.blocksmith.application;
 
+import it.fulminazzo.blocksmith.application.dependency.ComponentDependency;
+import it.fulminazzo.blocksmith.application.dependency.ComponentNodeDependency;
 import it.fulminazzo.blocksmith.reflect.Reflect;
 import it.fulminazzo.blocksmith.reflect.ReflectException;
 import lombok.RequiredArgsConstructor;
@@ -338,8 +340,7 @@ final class ApplicationInitializer {
      * @param dependencyNode the dependency component node
      * @param fullPath       the full path of the dependency
      * @param path           the path of the dependency (without its component name)
-     * @throws ApplicationException if a circular dependency is detected or
-     *                              the path is invalid (no such field or method found)
+     * @throws ApplicationException if the path is invalid (no such field or method found)
      */
     static void addComponentDependency(
             final @NotNull ComponentNode target,
@@ -347,7 +348,7 @@ final class ApplicationInitializer {
             final @NotNull String fullPath,
             final @NotNull String path
     ) throws ApplicationException {
-        ComponentDependency dependency = new ComponentDependency(dependencyNode, path);
+        ComponentNodeDependency dependency = new ComponentNodeDependency(path, dependencyNode);
         target.addDependency(fullPath, dependency);
         dependency.resolve();
     }
@@ -365,7 +366,7 @@ final class ApplicationInitializer {
                     componentNode.getName()
             );
         nodeStates.put(componentNode, VisitState.GRAY);
-        for (ComponentDependency dependency : componentNode.getDependencies().values())
+        for (ComponentNodeDependency dependency : componentNode.getNodeDependencies())
             sortSingleNode(nodeStates, sortedNodes, dependency.getComponentNode());
         sortedNodes.add(componentNode);
         nodeStates.put(componentNode, VisitState.BLACK);

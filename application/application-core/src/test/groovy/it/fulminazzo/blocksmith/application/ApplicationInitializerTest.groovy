@@ -4,6 +4,7 @@ import it.fulminazzo.blocksmith.application.annotation.Empty
 import it.fulminazzo.blocksmith.application.annotation.InvalidDependency
 import it.fulminazzo.blocksmith.application.annotation.ManyDependencies
 import it.fulminazzo.blocksmith.application.annotation.OneDependency
+import it.fulminazzo.blocksmith.application.dependency.ComponentNodeDependency
 import it.fulminazzo.blocksmith.reflect.Reflect
 import spock.lang.Specification
 
@@ -249,9 +250,9 @@ class ApplicationInitializerTest extends Specification {
         def application = new MockApplication()
         application.config = new MockConfig()
         def target = createNode(application, 'database')
-        target.addDependency(path, new ComponentDependency(
-                createNode(application, 'config'),
-                'section.server.ip'
+        target.addDependency(path, new ComponentNodeDependency(
+                'section.server.ip',
+                createNode(application, 'config')
         ))
         def baseContext = new ApplicationContext(application, [existing : 'base value'])
 
@@ -268,8 +269,8 @@ class ApplicationInitializerTest extends Specification {
         def database = createNode('database')
         def config = createNode('config')
         def debug = createNode('debug')
-        database.addDependency('config', new ComponentDependency(config, ''))
-        config.addDependency('debug', new ComponentDependency(debug, ''))
+        database.addDependency('config', new ComponentNodeDependency('', config))
+        config.addDependency('debug', new ComponentNodeDependency('', debug))
 
         when:
         def sortedNodes = ApplicationInitializer.sortNodes(new LinkedHashSet([database, config, debug]))
@@ -282,8 +283,8 @@ class ApplicationInitializerTest extends Specification {
         given:
         def database = createNode('database')
         def config = createNode('config')
-        database.addDependency('config', new ComponentDependency(config, ''))
-        config.addDependency('database', new ComponentDependency(database, ''))
+        database.addDependency('config', new ComponentNodeDependency('', config))
+        config.addDependency('database', new ComponentNodeDependency('', database))
 
         when:
         ApplicationInitializer.sortNodes(new LinkedHashSet([database, config]))

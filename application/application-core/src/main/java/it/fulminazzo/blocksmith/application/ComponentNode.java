@@ -1,5 +1,7 @@
 package it.fulminazzo.blocksmith.application;
 
+import it.fulminazzo.blocksmith.application.dependency.ComponentDependency;
+import it.fulminazzo.blocksmith.application.dependency.ComponentNodeDependency;
 import it.fulminazzo.blocksmith.reflect.Reflect;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -13,6 +15,8 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Represents a component of the application as a node.
@@ -20,7 +24,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Builder
 @FieldDefaults(makeFinal = true, level = AccessLevel.PRIVATE)
-final class ComponentNode implements ApplicationComponent {
+public final class ComponentNode implements ApplicationComponent {
     @NotNull Application application;
     @NotNull Annotation annotation;
     @NotNull Field field;
@@ -34,15 +38,24 @@ final class ComponentNode implements ApplicationComponent {
      *
      * @param path       the full path corresponding to the dependency name and its internal path
      * @param dependency the dependency to add
-     * @throws ApplicationException if a circular dependency is detected
      */
     public void addDependency(
             final @NotNull String path,
             final @NotNull ComponentDependency dependency
-    ) throws ApplicationException {
-        if (dependency.getComponentNode().equals(this))
-            throw new ApplicationException("Circular dependency detected for field '%s'", getName());
+    ) {
         dependencies.put(path, dependency);
+    }
+
+    /**
+     * Gets all the dependencies that relate to another component node.
+     *
+     * @return the dependencies
+     */
+    public @NotNull Set<ComponentNodeDependency> getNodeDependencies() {
+        return dependencies.values().stream()
+                .filter(d -> d instanceof ComponentNodeDependency)
+                .map(ComponentNodeDependency.class::cast)
+                .collect(Collectors.toSet());
     }
 
     /**

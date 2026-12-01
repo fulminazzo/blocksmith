@@ -1,16 +1,18 @@
 //file:noinspection unused
-package it.fulminazzo.blocksmith.application
+package it.fulminazzo.blocksmith.application.dependency
 
+import it.fulminazzo.blocksmith.application.ApplicationException
+import it.fulminazzo.blocksmith.application.MockConfig
+import org.jetbrains.annotations.NotNull
 import spock.lang.Specification
+
+import java.lang.reflect.Type
 
 class ComponentDependencyTest extends Specification {
 
     def 'test that resolve correctly traverses path'() {
         given:
-        def node = Mock(ComponentNode) { it.type >> type }
-
-        and:
-        def dependency = new ComponentDependency(node, path)
+        def dependency = new MockDependency(path, type, type)
 
         when:
         dependency.resolve()
@@ -39,10 +41,7 @@ class ComponentDependencyTest extends Specification {
 
     def 'test that getType returns the type at the end of the dependency path'() {
         given:
-        def node = Mock(ComponentNode) { it.type >> MockConfig }
-
-        and:
-        def dependency = new ComponentDependency(node, 'section.server')
+        def dependency = new MockDependency('section.server', MockConfig, new MockConfig())
 
         expect:
         dependency.type == MockConfig.ServerConfig
@@ -50,10 +49,7 @@ class ComponentDependencyTest extends Specification {
 
     def 'test that resolve of method not found throws ApplicationException'() {
         given:
-        def node = Mock(ComponentNode) { it.type >> MockConfig.MockSection }
-
-        and:
-        def dependency = new ComponentDependency(node, 'server.methodThatDoesNotExist()')
+        def dependency = new MockDependency('server.methodThatDoesNotExist()', MockConfig.MockSection, new MockConfig.MockSection())
 
         when:
         dependency.resolve()
@@ -65,10 +61,7 @@ class ComponentDependencyTest extends Specification {
 
     def 'test that resolve of field not found throws ApplicationException'() {
         given:
-        def node = Mock(ComponentNode) { it.type >> MockConfig.MockSection }
-
-        and:
-        def dependency = new ComponentDependency(node, 'server.fieldThatDoesNotExist')
+        def dependency = new MockDependency('server.fieldThatDoesNotExist', MockConfig.MockSection, new MockConfig.MockSection())
 
         when:
         dependency.resolve()
@@ -80,10 +73,7 @@ class ComponentDependencyTest extends Specification {
 
     def 'test that get correctly traverses path'() {
         given:
-        def node = Mock(ComponentNode) { it.get() >> object }
-
-        and:
-        def dependency = new ComponentDependency(node, path)
+        def dependency = new MockDependency(path, object.class, object)
 
         when:
         def value = dependency.get()
@@ -112,10 +102,7 @@ class ComponentDependencyTest extends Specification {
 
     def 'test that get of method not found throws ApplicationException'() {
         given:
-        def node = Mock(ComponentNode) { it.get() >> new MockConfig.MockSection() }
-
-        and:
-        def dependency = new ComponentDependency(node, 'server.methodThatDoesNotExist()')
+        def dependency = new MockDependency('server.methodThatDoesNotExist()', MockConfig.MockSection, new MockConfig.MockSection())
 
         when:
         dependency.get()
@@ -127,10 +114,7 @@ class ComponentDependencyTest extends Specification {
 
     def 'test that get of field not found throws ApplicationException'() {
         given:
-        def node = Mock(ComponentNode) { it.get() >> new MockConfig.MockSection() }
-
-        and:
-        def dependency = new ComponentDependency(node, 'server.fieldThatDoesNotExist')
+        def dependency = new MockDependency('server.fieldThatDoesNotExist', MockConfig.MockSection, new MockConfig.MockSection())
 
         when:
         dependency.get()
@@ -138,6 +122,18 @@ class ComponentDependencyTest extends Specification {
         then:
         def e = thrown(ApplicationException)
         e.message ==~ /.*fieldThatDoesNotExist.*\Q${MockConfig.ServerConfig.typeName}\E.*/
+    }
+
+    static final class MockDependency extends ComponentDependency {
+        final Type dependencyType
+        final Object baseDependency
+
+        MockDependency(final @NotNull String path, final @NotNull Type dependencyType, final @NotNull Object baseDependency) {
+            super(path)
+            this.dependencyType = dependencyType
+            this.baseDependency = baseDependency
+        }
+
     }
 
 }

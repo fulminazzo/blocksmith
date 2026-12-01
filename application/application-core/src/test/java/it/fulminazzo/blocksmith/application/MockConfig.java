@@ -4,18 +4,27 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import lombok.Value;
 import org.jetbrains.annotations.NotNull;
 
+/**
+ * Mock configuration for testing purposes.
+ */
 @Value
-class MockConfig {
+public class MockConfig {
     @NotNull MockSection section = new MockSection();
 
+    /**
+     * Mock configuration section for testing purposes.
+     */
     @Value
-    static class MockSection {
+    public static class MockSection {
         @NotNull ServerConfig server = new ServerConfig();
 
     }
 
+    /**
+     * Mock server configuration for testing purposes.
+     */
     @Value
-    static class ServerConfig {
+    public static class ServerConfig {
         @SuppressFBWarnings("SS_SHOULD_BE_STATIC")
         @NotNull String ip = "127.0.0.1";
 
