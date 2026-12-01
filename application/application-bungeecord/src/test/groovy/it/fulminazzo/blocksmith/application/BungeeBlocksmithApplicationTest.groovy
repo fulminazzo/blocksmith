@@ -123,4 +123,22 @@ class BungeeBlocksmithApplicationTest extends Specification {
         1 * logger.debug(_ as String) { it.is(exception) }
     }
 
+    def 'test that onDisable does not throw on Exception'() {
+        given:
+        def exception = new Exception('test')
+
+        and:
+        initializer.stop() >> { throw exception }
+
+        when:
+        plugin.onDisable()
+
+        then:
+        noExceptionThrown()
+
+        and:
+        1 * logger.error(_ as String, _, 'Exception: test')
+        1 * logger.debug(_ as String) { it.is(exception) }
+    }
+
 }

@@ -33,7 +33,10 @@ public abstract class BungeeBlocksmithApplication extends Plugin {
     public void onLoad() {
         try {
             initializer.initialize();
-        } catch (ApplicationException e) {
+        } catch (Exception e) {
+            // normally, catching Exception is bad.
+            // however, in this case, we want to catch all exceptions
+            // because we want to log them nicely and then fail the application
             loadFailed = true;
             Logger logger = application.getLogger();
             logger.error(
@@ -57,7 +60,10 @@ public abstract class BungeeBlocksmithApplication extends Plugin {
         }
         try {
             initializer.start();
-        } catch (ApplicationException e) {
+        } catch (Exception e) {
+            // normally, catching Exception is bad.
+            // however, in this case, we want to catch all exceptions
+            // because we want to log them nicely and then fail the application
             logger.error("Could not start {}: {}", application.getFullName(), ApplicationErrorDisplayer.describe(e));
             logger.error(
                     "{} will stay loaded but functionality will be disabled until these errors are resolved.",
@@ -69,16 +75,26 @@ public abstract class BungeeBlocksmithApplication extends Plugin {
 
     @Override
     public void onDisable() {
+        Logger logger = application.getLogger();
         try {
             initializer.stop();
         } catch (ApplicationException e) {
-            Logger logger = application.getLogger();
             Throwable[] suppressed = e.getSuppressed();
             logger.error("{} errors occurred while disabling {}:", suppressed.length, application.getFullName());
             for (Throwable throwable : suppressed)
                 logger.error(" - {}", ApplicationErrorDisplayer.describe(throwable));
             logger.debug("Shutdown failure details:", e);
+        } catch (Exception e) {
+            // normally, catching Exception is bad.
+            // however, in this case, we want to catch all exceptions
+            // because we want to log them nicely and then fail the application
+            logger.error(
+                    "Could not shutdown {}: {}",
+                    application.getFullName(),
+                    ApplicationErrorDisplayer.describe(e)
+            );
+            logger.debug("Shutdown failure details:", e);
         }
     }
-    
+
 }

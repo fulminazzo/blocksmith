@@ -137,4 +137,22 @@ class VelocityBlocksmithApplicationTest extends Specification {
         1 * logger.debug(_ as String) { it.is(exception) }
     }
 
+    def 'test that proxy shutdown does not throw on Exception'() {
+        given:
+        def exception = new Exception('test')
+
+        and:
+        initializer.stop() >> { throw exception }
+
+        when:
+        plugin.on(Mock(ProxyShutdownEvent))
+
+        then:
+        noExceptionThrown()
+
+        and:
+        1 * logger.error(_ as String, _, 'Exception: test')
+        1 * logger.debug(_ as String) { it.is(exception) }
+    }
+
 }
