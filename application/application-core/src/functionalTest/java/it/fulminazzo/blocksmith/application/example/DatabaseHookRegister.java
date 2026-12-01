@@ -2,7 +2,7 @@ package it.fulminazzo.blocksmith.application.example;
 
 import it.fulminazzo.blocksmith.application.ApplicationException;
 import it.fulminazzo.blocksmith.application.ExtensionAnnotationHook;
-import it.fulminazzo.blocksmith.application.ExtensionAnnotationRegister;
+import it.fulminazzo.blocksmith.application.register.ComponentHookRegister;
 import org.jetbrains.annotations.NotNull;
 
 import java.lang.annotation.Annotation;
@@ -10,7 +10,7 @@ import java.lang.annotation.Annotation;
 /**
  * Registers the {@link DatabaseAnnotation} annotation.
  */
-public final class DatabaseAnnotationRegister implements ExtensionAnnotationRegister {
+public final class DatabaseHookRegister implements ComponentHookRegister {
 
     @Override
     public @NotNull ExtensionAnnotationHook onStartup() {

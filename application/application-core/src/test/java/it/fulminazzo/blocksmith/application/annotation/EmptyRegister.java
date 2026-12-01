@@ -1,7 +1,7 @@
 package it.fulminazzo.blocksmith.application.annotation;
 
 import it.fulminazzo.blocksmith.application.ExtensionAnnotationHook;
-import it.fulminazzo.blocksmith.application.ExtensionAnnotationRegister;
+import it.fulminazzo.blocksmith.application.register.ComponentHookRegister;
 import org.jetbrains.annotations.NotNull;
 
 import java.lang.annotation.Annotation;
@@ -11,7 +11,7 @@ import java.lang.annotation.Annotation;
  *
  * @see Empty
  */
-public final class EmptyRegister implements ExtensionAnnotationRegister {
+public final class EmptyRegister implements ComponentHookRegister {
 
     @Override
     public @NotNull ExtensionAnnotationHook onStartup() {

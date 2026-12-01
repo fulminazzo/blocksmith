@@ -1,5 +1,6 @@
 package it.fulminazzo.blocksmith.application;
 
+import it.fulminazzo.blocksmith.application.register.ComponentHookRegister;
 import org.jetbrains.annotations.NotNull;
 
 import java.lang.annotation.Annotation;
@@ -7,7 +8,7 @@ import java.lang.annotation.Annotation;
 /**
  * Registers the {@link Version} annotation.
  */
-public final class VersionRegister implements ExtensionAnnotationRegister {
+public final class VersionRegister implements ComponentHookRegister {
 
     @Override
     public @NotNull ExtensionAnnotationHook onStartup() {

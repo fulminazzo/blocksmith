@@ -1,5 +1,6 @@
 package it.fulminazzo.blocksmith.application;
 
+import it.fulminazzo.blocksmith.application.register.ComponentHookRegister;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.jetbrains.annotations.NotNull;
@@ -57,13 +58,13 @@ import java.util.concurrent.ConcurrentHashMap;
  *         }
  * );
  * }</pre>
- * Or, it is possible to achieve the same functionality with a {@link ExtensionAnnotationRegister}.
+ * Or, it is possible to achieve the same functionality with a {@link ComponentHookRegister}.
  *
  * @see Application
  * @see ApplicationComponent
  * @see ApplicationContext
  * @see ExtensionAnnotationHook
- * @see ExtensionAnnotationRegister
+ * @see ComponentHookRegister
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ExtensionAnnotationRegistry {
@@ -71,7 +72,7 @@ public final class ExtensionAnnotationRegistry {
             = new ConcurrentHashMap<>();
 
     static {
-        for (ExtensionAnnotationRegister register : ServiceLoader.load(ExtensionAnnotationRegister.class)) {
+        for (ComponentHookRegister register : ServiceLoader.load(ComponentHookRegister.class)) {
             register(register.getAnnotationType(), register.onStartup(), register.onShutdown());
         }
     }
