@@ -149,6 +149,9 @@ class ApplicationInitializerTest extends Specification {
         application.config = new MockConfig()
 
         and:
+        final initializer = new ApplicationInitializer(application)
+
+        and:
         def target = new ComponentNode(
                 application,
                 Stub(OneDependency) {
@@ -168,7 +171,7 @@ class ApplicationInitializerTest extends Specification {
         ]
 
         when:
-        ApplicationInitializer.populateComponentDependencies(target, componentsMap)
+        initializer.populateComponentDependencies(target, componentsMap)
 
         then:
         def dependencies = target.dependencies
@@ -188,23 +191,62 @@ class ApplicationInitializerTest extends Specification {
         'config.section.server.ip' | 'config' || 'section.server.ip'
     }
 
-    def 'test that populateComponentDependencies throws when dependency is not present in components map'() {
+    def 'test that populateComponentDependencies does not throw when dependency is a valid field or method'() {
         given:
+        final application = new MockApplication()
+        application.config = new MockConfig()
+
+        and:
+        final initializer = new ApplicationInitializer(application)
+
+        and:
         def target = new ComponentNode(
-                new MockApplication(),
+                application,
                 Stub(OneDependency) {
-                    it."${ApplicationInitializer.DEPENDENCIES_FIELD_NAME}"() >> 'missing'
+                    it."${ApplicationInitializer.DEPENDENCIES_FIELD_NAME}"() >> path
                 },
-                Reflect.on(MockApplication).getField('database'),
+                Reflect.on(application).getField('database'),
                 Mock(LifecycleHooks)
         )
 
         when:
-        ApplicationInitializer.populateComponentDependencies(target, [database : target])
+        initializer.populateComponentDependencies(target, [database : target])
+
+        then:
+        def dependencies = target.dependencies
+        dependencies.size() == 1
+
+        and:
+        dependencies[path] != null
+
+        where:
+        path << ['config', 'getConfig()']
+    }
+
+    def 'test that populateComponentDependencies throws when dependency is not present in components map and is not a valid field or method'() {
+        given:
+        final application = new MockApplication()
+        application.config = new MockConfig()
+
+        and:
+        final initializer = new ApplicationInitializer(application)
+
+        and:
+        def target = new ComponentNode(
+                application,
+                Stub(OneDependency) {
+                    it."${ApplicationInitializer.DEPENDENCIES_FIELD_NAME}"() >> 'invalid'
+                },
+                Reflect.on(application).getField('database'),
+                Mock(LifecycleHooks)
+        )
+
+        when:
+        initializer.populateComponentDependencies(target, [database : target])
 
         then:
         def e = thrown(ApplicationException)
-        e.message ==~ /.*'missing'.*'database'.*/
+        e.message ==~ /.*field.*'invalid'.*${MockApplication.name}.*'invalid'.*/
     }
 
     def 'test that extractDependencies of #annotation returns #expected'() {

@@ -2,6 +2,7 @@ package it.fulminazzo.blocksmith.application;
 
 import it.fulminazzo.blocksmith.application.dependency.ComponentDependency;
 import it.fulminazzo.blocksmith.application.dependency.ComponentNodeDependency;
+import it.fulminazzo.blocksmith.application.dependency.FieldOrMethodDependency;
 import it.fulminazzo.blocksmith.reflect.Reflect;
 import it.fulminazzo.blocksmith.reflect.ReflectException;
 import lombok.RequiredArgsConstructor;
@@ -221,16 +222,6 @@ final class ApplicationInitializer {
         return nodes;
     }
 
-    private void checkState(final ApplicationState @NotNull ... states) throws ApplicationException {
-        if (!List.of(states).contains(state))
-            throw new ApplicationException(
-                    "The application is currently in state %s, "
-                            + "but expected it to be in one of the following states: %s",
-                    state,
-                    Arrays.stream(states).map(ApplicationState::name).collect(Collectors.joining(", "))
-            );
-    }
-
     /**
      * Populates the dependencies of the given component node.
      *
@@ -238,7 +229,7 @@ final class ApplicationInitializer {
      * @param componentsMap a map containing all the currently available components per name
      * @throws ApplicationException in case of any error (dependency not found, invalid path...)
      */
-    static void populateComponentDependencies(
+    void populateComponentDependencies(
             final @NotNull ComponentNode componentNode,
             final @NotNull Map<String, ComponentNode> componentsMap
     ) throws ApplicationException {
@@ -255,12 +246,19 @@ final class ApplicationInitializer {
             }
             ComponentNode dependencyNode = componentsMap.get(name);
             if (dependencyNode == null)
-                throw new ApplicationException(
-                        "Could not find component dependency '%s' requested by '%s'",
-                        dependency, componentNode.getName()
-                );
+                addComponentDependency(componentNode, new FieldOrMethodDependency(dependency, application), dependency);
             else addComponentDependency(componentNode, dependencyNode, dependency, path);
         }
+    }
+
+    private void checkState(final ApplicationState @NotNull ... states) throws ApplicationException {
+        if (!List.of(states).contains(state))
+            throw new ApplicationException(
+                    "The application is currently in state %s, "
+                            + "but expected it to be in one of the following states: %s",
+                    state,
+                    Arrays.stream(states).map(ApplicationState::name).collect(Collectors.joining(", "))
+            );
     }
 
     /**
@@ -336,6 +334,23 @@ final class ApplicationInitializer {
     /**
      * Adds the given component dependency to the target component node.
      *
+     * @param target     the target component node
+     * @param dependency the dependency
+     * @param fullPath   the full path of the dependency
+     * @throws ApplicationException if the path is invalid (no such field or method found)
+     */
+    static void addComponentDependency(
+            final @NotNull ComponentNode target,
+            final @NotNull ComponentDependency dependency,
+            final @NotNull String fullPath
+    ) throws ApplicationException {
+        target.addDependency(fullPath, dependency);
+        dependency.resolve();
+    }
+
+    /**
+     * Adds the given component dependency to the target component node.
+     *
      * @param target         the target component node
      * @param dependencyNode the dependency component node
      * @param fullPath       the full path of the dependency
@@ -349,8 +364,7 @@ final class ApplicationInitializer {
             final @NotNull String path
     ) throws ApplicationException {
         ComponentNodeDependency dependency = new ComponentNodeDependency(path, dependencyNode);
-        target.addDependency(fullPath, dependency);
-        dependency.resolve();
+        addComponentDependency(target, dependency, fullPath);
     }
 
     private static void sortSingleNode(
