@@ -12,6 +12,7 @@ import java.io.File;
  * Application implementation that delegates to a {@link VelocityBlocksmithApplication} instance.
  *
  * @see Application
+ * @see VelocityBlocksmithApplication
  */
 @Value
 @RequiredArgsConstructor

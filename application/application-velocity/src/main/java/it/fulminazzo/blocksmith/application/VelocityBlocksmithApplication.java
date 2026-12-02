@@ -15,8 +15,51 @@ import java.nio.file.Path;
 /**
  * Entry-point of a Velocity plugin that binds with an application initializer
  * to handle the lifecycle of an application.
+ * <br>
+ * It is advised to be used in combination with {@link VelocityApplication}
+ * to minimize the boilerplate code.
+ * <br>
+ * Usage example:
+ * <ul>
+ *     <li>the application class:
+ *     <pre>{@code
+ *     public class MyApplication extends DelegateApplication {
+ *         // components here
+ *
+ *         @Override
+ *         public void onStartup() {
+ *             // startup logic
+ *         }
+ *
+ *         @Override
+ *         public void onShutdown() {
+ *             // shutdown logic
+ *         }
+ *
+ *     }
+ *     }</pre>
+ *     </li>the plugin main class:
+ *     <pre>{@code
+ *     @Plugin(id = "myplugin", name = "MyPlugin", version = "1.0.0")
+ *     public class MyPlugin extends VelocityBlocksmithApplication {
+ *
+ *         @Inject
+ *         public MyPlugin(
+ *             ProxyServer server,
+ *             Logger logger,
+ *             @DataDirectory Path dataDirectory
+ *         ) {
+ *             super(new MyApplication(), server, logger, dataDirectory);
+ *             DelegateApplication application = (DelegateApplication) getApplication();
+ *             application.setDelegate(new VelocityApplication("MyPlugin", "1.0.0", this));
+ *         }
+ *
+ *     }
+ *     }</pre>
+ * </ul>
  *
  * @see LifecycleApplication
+ * @see VelocityApplication
  * @see ApplicationInitializer
  */
 @SuppressWarnings("checkstyle:MissingJavadocMethod") // for events

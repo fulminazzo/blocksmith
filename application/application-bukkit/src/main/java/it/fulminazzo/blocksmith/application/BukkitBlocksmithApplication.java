@@ -9,8 +9,45 @@ import org.slf4j.Logger;
 /**
  * Entry-point of a Bukkit plugin that binds with an application initializer
  * to handle the lifecycle of an application.
+ * <br>
+ * It is advised to be used in combination with {@link BukkitApplication}
+ * to minimize the boilerplate code.
+ * <br>
+ * Usage example:
+ * <ul>
+ *     <li>the application class:
+ *     <pre>{@code
+ *     public class MyApplication extends DelegateApplication {
+ *         // components here
+ *
+ *         @Override
+ *         public void onStartup() {
+ *             // startup logic
+ *         }
+ *
+ *         @Override
+ *         public void onShutdown() {
+ *             // shutdown logic
+ *         }
+ *
+ *     }
+ *     }</pre>
+ *     </li>the plugin main class:
+ *     <pre>{@code
+ *     public class MyPlugin extends BukkitBlocksmithApplication {
+ *
+ *         public MyPlugin() {
+ *             super(new MyApplication());
+ *             DelegateApplication application = (DelegateApplication) getApplication();
+ *             application.setDelegate(new BukkitApplication(this));
+ *         }
+ *
+ *     }
+ *     }</pre>
+ * </ul>
  *
  * @see LifecycleApplication
+ * @see BukkitApplication
  * @see ApplicationInitializer
  */
 public abstract class BukkitBlocksmithApplication extends JavaPlugin {

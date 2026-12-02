@@ -14,6 +14,7 @@ import java.io.File;
  * Application implementation that delegates to a {@link Plugin} instance.
  *
  * @see Application
+ * @see BukkitBlocksmithApplication
  */
 public final class BukkitApplication implements Application {
     private final @NotNull Plugin plugin;

@@ -9,8 +9,45 @@ import org.slf4j.Logger;
 /**
  * Entry-point of a Bungeecord plugin that binds with an application initializer
  * to handle the lifecycle of an application.
+ * <br>
+ * It is advised to be used in combination with {@link BungeeApplication}
+ * to minimize the boilerplate code.
+ * <br>
+ * Usage example:
+ * <ul>
+ *     <li>the application class:
+ *     <pre>{@code
+ *     public class MyApplication extends DelegateApplication {
+ *         // components here
+ *
+ *         @Override
+ *         public void onStartup() {
+ *             // startup logic
+ *         }
+ *
+ *         @Override
+ *         public void onShutdown() {
+ *             // shutdown logic
+ *         }
+ *
+ *     }
+ *     }</pre>
+ *     </li>the plugin main class:
+ *     <pre>{@code
+ *     public class MyPlugin extends BungeeBlocksmithApplication {
+ *
+ *         public MyPlugin() {
+ *             super(new MyApplication());
+ *             DelegateApplication application = (DelegateApplication) getApplication();
+ *             application.setDelegate(new BungeeApplication(this));
+ *         }
+ *
+ *     }
+ *     }</pre>
+ * </ul>
  *
  * @see LifecycleApplication
+ * @see BungeeApplication
  * @see ApplicationInitializer
  */
 public abstract class BungeeBlocksmithApplication extends Plugin {

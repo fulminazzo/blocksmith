@@ -16,15 +16,146 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Initializes the application internal components and handles their lifecycle.
- * For internal use only.
+ * A manager for handling application lifecycle states correctly.
+ * <br>
+ * It covers:
+ * <ul>
+ *     <li><b>initialization</b> by discovering all the <b>component fields</b>
+ *     (fields with special annotations, check {@link ExtensionAnnotationRegistry} for more)
+ *     and ensuring all dependencies are valid and resolved;</li>
+ *     <li><b>startup</b> by initializing all the
+ *     previously found components and calling {@link LifecycleApplication#onStartup}
+ *     to finish off the process;</li>
+ *     <li><b>shutdown</b> by calling {@link LifecycleApplication#onShutdown}
+ *     and then terminating all the initialized components
+ *     through their respective lifecycle hooks.</li>
+ * </ul>
+ * This class is used as a <b>bridge</b> between a general platform entry point
+ * and a Blocksmith {@link LifecycleApplication} instance.
+ * It is also advised to use {@link DelegateApplication} so that the application class
+ * only has to cover startup and shutdown logic, while the platform adapter provides
+ * the necessary metadata.
+ * <br>
+ * For example, a <b>Bukkit plugin</b> can define:
+ * <ul>
+ *     <li>the application class:
+ *     <pre>{@code
+ *     public class MyApplication extends DelegateApplication {
+ *         // components here
+ *
+ *         @Override
+ *         public void onStartup() {
+ *             // startup logic
+ *         }
+ *
+ *         @Override
+ *         public void onShutdown() {
+ *             // shutdown logic
+ *         }
+ *
+ *     }
+ *     }</pre>
+ *     </li>
+ *     <li>the application delegate:
+ *     <pre>{@code
+ *     public class MyDelegate implements Application {
+ *         private final Plugin plugin;
+ *         private final org.slf4j.Logger logger = LoggerFactory.getLogger(MyDelegate.class);
+ *
+ *         public MyDelegate(Plugin plugin) {
+ *             this.plugin = plugin;
+ *         }
+ *
+ *         @Override
+ *         public String getName() {
+ *             return plugin.getName();
+ *         }
+ *
+ *         @Override
+ *         public String getVersion() {
+ *             return plugin.getDescription().getVersion();
+ *         }
+ *
+ *         @Override
+ *         public File getDataFolder() {
+ *             return plugin.getDataFolder();
+ *         }
+ *
+ *         @Override
+ *         public Logger getLogger() {
+ *             return logger;
+ *         }
+ *
+ *         @SuppressWarnings("unchecked")
+ *         @Override
+ *         public <H> H getHost() {
+ *             return (H) plugin.getServer();
+ *         }
+ *
+ *     }
+ *     }</pre>
+ *     </li>
+ *     <li>the plugin entry point:
+ *     <pre>{@code
+ *     public class MyPlugin extends JavaPlugin {
+ *         private final MyApplication application;
+ *         private final ApplicationInitializer initializer;
+ *
+ *         public MyPlugin() {
+ *             application = new MyApplication();
+ *             application.setDelegate(new MyDelegate(this));
+ *             initializer = new ApplicationInitializer(application);
+ *         }
+ *
+ *         @Override
+ *         public void onLoad() {
+ *             try {
+ *                 initializer.initialize();
+ *             } catch (ApplicationException e) {
+ *                 // handle accordingly
+ *             }
+ *         }
+ *
+ *         @Override
+ *         public void onEnable() {
+ *             try {
+ *                 initializer.start();
+ *             } catch (ApplicationException e) {
+ *                 // handle accordingly
+ *             }
+ *         }
+ *
+ *         @Override
+ *         public void onDisable() {
+ *             try {
+ *                 initializer.stop();
+ *             } catch (ApplicationException e) {
+ *                 // handle accordingly
+ *             }
+ *         }
+ *
+ *     }
+ *     }</pre>
+ *     </li>
+ * </ul>
+ * In this scenario, all lifecycle logic is ultimately delegated to the provided application.
+ * <br>
+ * <b>WARNING</b>: {@code MyApplication} needs a delegate, which this example provides through
+ * {@link DelegateApplication#setDelegate(Application)}. {@code MyDelegate} uses a SLF4J logger from
+ * {@code LoggerFactory}. To use the plugin actual {@link java.util.logging.Logger} instead,
+ * it is possible to convert it to SLF4J with {@code org.slf4j.jul.JDK14LoggerAdapter}, provided by
+ * {@code slf4j-jdk14}.
+ * <br>
+ * All the previous boilerplate code can be further optimized by using
+ * {@code BukkitBlocksmithApplication} in the {@code application-bukkit} module.
  *
  * @see LifecycleApplication
+ * @see DelegateApplication
  * @see ApplicationState
  */
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
-final class ApplicationInitializer {
+public final class ApplicationInitializer {
     static final @NotNull String DEPENDENCIES_FIELD_NAME = "dependsOn";
 
     final @NotNull LifecycleApplication application;
@@ -264,12 +395,13 @@ final class ApplicationInitializer {
     /**
      * Attempts to extract the declared dependencies of the given application component annotation.
      * <br>
-     * The function assumes that the annotation might have a {@link #DEPENDENCIES_FIELD_NAME} field
+     * The function assumes that the annotation might have an element named
+     * {@link #DEPENDENCIES_FIELD_NAME}
      * of type {@code String} or {@code String[]}.
      *
      * @param applicationComponent the component
-     * @return the dependencies (or empty if the annotation did not have such field)
-     * @throws ApplicationException if the field is present but of the wrong type
+     * @return the dependencies (or empty if the annotation has no such element)
+     * @throws ApplicationException if the element is present but has the wrong type
      */
     static @NotNull List<String> extractDependencies(
             final @NotNull ApplicationComponent applicationComponent
