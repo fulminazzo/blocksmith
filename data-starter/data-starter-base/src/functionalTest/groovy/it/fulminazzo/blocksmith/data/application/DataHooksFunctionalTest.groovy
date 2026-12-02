@@ -60,11 +60,11 @@ class DataHooksFunctionalTest extends Specification {
         initializer.stop()
 
         then:
-        1 * dataSource.close()
-        application.dataSource == null
+        application.repository == null
 
         and:
-        application.repository == null
+        1 * dataSource.close()
+        application.dataSource == null
     }
 
     static class MockDataSourceConfig implements DataSourceConfig {

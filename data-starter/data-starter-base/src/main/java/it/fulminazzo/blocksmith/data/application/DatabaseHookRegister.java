@@ -13,7 +13,7 @@ import java.lang.annotation.Annotation;
  *
  * @see Database
  */
-public final class RepositoryHookRegister implements NullableComponentHookRegister {
+public final class DatabaseHookRegister implements NullableComponentHookRegister {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     @Override

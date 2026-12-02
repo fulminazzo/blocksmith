@@ -5,8 +5,8 @@ import it.fulminazzo.blocksmith.application.ApplicationContext
 import it.fulminazzo.blocksmith.data.*
 import spock.lang.Specification
 
-class RepositoryHookRegisterTest extends Specification {
-    private final RepositoryHookRegister register = new RepositoryHookRegister()
+class DatabaseHookRegisterTest extends Specification {
+    private final DatabaseHookRegister register = new DatabaseHookRegister()
 
     def 'test that onStartup sets correct type of repository'() {
         given:
