@@ -104,7 +104,7 @@ public abstract class VelocityBlocksmithApplication {
             loadFailed = true;
             logger.error(
                     "Could not initialize {}: {}",
-                    application.getFullName(),
+                    application.getClass().getName(),
                     ApplicationErrorDisplayer.describe(e)
             );
             logger.debug("Initialization failure details:", e);
