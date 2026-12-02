@@ -4,6 +4,7 @@ import it.fulminazzo.blocksmith.application.ApplicationComponent
 import it.fulminazzo.blocksmith.application.ApplicationContext
 import it.fulminazzo.blocksmith.application.ApplicationException
 import it.fulminazzo.blocksmith.application.ExtensionAnnotationHook
+import org.jetbrains.annotations.NotNull
 import spock.lang.Specification
 
 import java.lang.annotation.Annotation
@@ -62,12 +63,12 @@ class CloseableComponentHookRegisterTest extends Specification {
         return new CloseableComponentHookRegister() {
 
             @Override
-            ExtensionAnnotationHook onStartup() {
+            @NotNull ExtensionAnnotationHook onStartup() {
                 throw new UnsupportedOperationException()
             }
 
             @Override
-            Class<? extends Annotation> getAnnotationType() {
+            @NotNull Class<? extends Annotation> getAnnotationType() {
                 throw new UnsupportedOperationException()
             }
 
