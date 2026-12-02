@@ -1,0 +1,33 @@
+package it.fulminazzo.blocksmith.application.annotation;
+
+import it.fulminazzo.blocksmith.application.ExtensionAnnotationHook;
+import it.fulminazzo.blocksmith.application.register.ComponentHookRegister;
+import org.jetbrains.annotations.NotNull;
+
+import java.lang.annotation.Annotation;
+
+/**
+ * An extension annotation register for {@link Empty}.
+ *
+ * @see Empty
+ */
+public final class EmptyRegister implements ComponentHookRegister {
+
+    @Override
+    public @NotNull ExtensionAnnotationHook onStartup() {
+        return (_, _) -> {
+        };
+    }
+
+    @Override
+    public @NotNull ExtensionAnnotationHook onShutdown() {
+        return (_, _) -> {
+        };
+    }
+
+    @Override
+    public @NotNull Class<? extends Annotation> getAnnotationType() {
+        return Empty.class;
+    }
+
+}
