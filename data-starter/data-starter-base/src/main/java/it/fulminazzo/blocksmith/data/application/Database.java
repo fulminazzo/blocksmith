@@ -8,11 +8,11 @@ import java.lang.annotation.*;
 /**
  * Marks an application field to be initialized as a repository using
  * the {@link RepositoryDataSource} and the {@link RepositorySettings}
- * found at the component paths specified by {@link #dependsOn()}.
+ * found at the dependency paths specified by {@link #dependsOn()}.
  * <br>
  * Usage example:
  * <pre>{@code
- * public class MyApplication implements Application {
+ * public class MyApplication implements LifecycleApplication {
  *     private RepositoryDataSource repositoryDataSource;
  *     private RepositorySettings repositorySettings;
  *
@@ -22,7 +22,7 @@ import java.lang.annotation.*;
  *     // other components and method overrides
  *
  *     @Override
- *     void onStartup() {
+ *     public void onStartup() {
  *         // do something with repository
  *     }
  *
@@ -31,7 +31,7 @@ import java.lang.annotation.*;
  *
  * @see RepositoryDataSource
  * @see RepositorySettings
- * @see it.fulminazzo.blocksmith.application.Application
+ * @see it.fulminazzo.blocksmith.application.LifecycleApplication
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
@@ -39,10 +39,16 @@ import java.lang.annotation.*;
 public @interface Database {
 
     /**
-     * Returns the paths to the components that provide the data source and the settings for this repository.
-     * Path segments are separated by dots and may refer to fields or methods, including members of nested components.
+     * Returns the paths to the dependencies that provide the data source and the settings for this repository.
+     * It is possible to specify:
+     * <ul>
+     *     <li>a field, with its name: {@code fieldName};</li>
+     *     <li>a method, with its name followed by open and closed parenthesis: {@code methodName()};</li>
+     *     <li>a field or method of a nested component, referenced with the dot notation:
+     *     {@code component.fieldName}.</li>
+     * </ul>
      *
-     * @return the paths to the components
+     * @return the paths to the dependencies
      */
     String[] dependsOn();
 
