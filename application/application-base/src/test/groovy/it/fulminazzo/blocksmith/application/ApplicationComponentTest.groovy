@@ -39,6 +39,7 @@ class ApplicationComponentTest extends Specification {
 
     private static class TestApplicationComponent implements ApplicationComponent {
         String name = 'test'
+        Class<?> type = String
         private Object value
 
         TestApplicationComponent(final Object value) {
