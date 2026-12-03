@@ -1,0 +1,56 @@
+package it.fulminazzo.blocksmith.config.application
+
+import groovy.util.logging.Slf4j
+import it.fulminazzo.blocksmith.application.ApplicationComponent
+import it.fulminazzo.blocksmith.application.ApplicationContext
+import it.fulminazzo.blocksmith.application.LifecycleApplication
+import it.fulminazzo.blocksmith.config.ConfigurationAdapter
+import it.fulminazzo.blocksmith.config.ConfigurationFormat
+import spock.lang.Specification
+
+@Slf4j
+class ConfigHookRegisterTest extends Specification {
+    private final ConfigHookRegister register = new ConfigHookRegister()
+
+    void 'test that onStartup sets config bean'() {
+        given:
+        final dataFolder = new File('build/resources/test')
+        final name = 'configuration'
+        final file = new File(dataFolder, "${name}.yml")
+
+        and:
+        def configAdapter = Mock(ConfigurationAdapter) {
+            it.load(file, ConfigBean) >> new ConfigBean(3)
+        }
+
+        and:
+        def format = Mock(ConfigurationFormat) {
+            it.getFile(dataFolder, name) >> file
+            it.newAdapter(log) >> configAdapter
+        }
+
+        and:
+        def context = Mock(ApplicationContext) {
+            it.application >> Mock(LifecycleApplication) {
+                it.logger >> log
+                it.dataFolder >> dataFolder
+            }
+        }
+
+        and:
+        def component = Mock(ApplicationComponent) {
+            it.type >> ConfigBean
+            it.annotation >> Stub(Config) {
+                it.format() >> format
+                it.name() >> name
+            }
+        }
+
+        when:
+        register.onStartup().execute(context, component)
+
+        then:
+        1 * component.set(new ConfigBean(3))
+    }
+
+}
