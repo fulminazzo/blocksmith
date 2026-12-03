@@ -5,8 +5,11 @@ import it.fulminazzo.blocksmith.application.ApplicationException;
 import it.fulminazzo.blocksmith.application.ExtensionAnnotationHook;
 import it.fulminazzo.blocksmith.application.register.NullableComponentHookRegister;
 import it.fulminazzo.blocksmith.config.ConfigurationAdapter;
+import it.fulminazzo.blocksmith.config.ConfigurationFormat;
+import it.fulminazzo.blocksmith.util.ResourceUtils;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.File;
 import java.io.IOException;
 import java.lang.annotation.Annotation;
 
@@ -22,16 +25,16 @@ public final class ConfigurationHookRegister implements NullableComponentHookReg
         return (context, component) -> {
             Configuration annotation = component.getAnnotation();
             Application application = context.getApplication();
-            ConfigurationAdapter adapter = ConfigurationAdapter.newAdapter(
-                    application.getLogger(),
-                    annotation.format()
-            );
+            ConfigurationFormat format = annotation.format();
+            ConfigurationAdapter adapter = ConfigurationAdapter.newAdapter(application.getLogger(), format);
             try {
-                component.set(adapter.load(
-                        application.getDataFolder(),
-                        annotation.name(),
-                        component.getType()
-                ));
+                String filePartialName = annotation.name();
+                File file = format.getFile(application.getDataFolder(), filePartialName);
+                ResourceUtils.extractIfAbsent(
+                        filePartialName + "." + format.getFileExtension(),
+                        file.getParentFile()
+                );
+                component.set(adapter.load(file, component.getType()));
             } catch (IOException e) {
                 throw new ApplicationException(e);
             }

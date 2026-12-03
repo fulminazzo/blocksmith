@@ -42,7 +42,7 @@ public final class TestApplication implements LifecycleApplication {
 
     @Override
     public @NotNull File getDataFolder() {
-        return new File("build/resources/functionalTest");
+        return new File("build/resources/functionalTest/test-application");
     }
 
     @Override
