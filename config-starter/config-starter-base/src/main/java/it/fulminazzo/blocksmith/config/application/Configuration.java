@@ -14,8 +14,8 @@ import java.lang.annotation.*;
  * <pre>{@code
  * public class MyApplication implements LifecycleApplication {
  *
- *     @Config(format = ConfigurationFormat.YAML, name = "config")
- *     private Configuration config;
+ *     @Configuration(format = ConfigurationFormat.YAML, name = "config")
+ *     private ConfigurationBean config;
  *
  *     // other components and method overrides
  *
@@ -34,7 +34,7 @@ import java.lang.annotation.*;
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)
-public @interface Config {
+public @interface Configuration {
 
     /**
      * Specifies the format of the configuration file.

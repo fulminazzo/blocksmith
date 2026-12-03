@@ -11,16 +11,16 @@ import java.io.IOException;
 import java.lang.annotation.Annotation;
 
 /**
- * Register for {@link Config}.
+ * Register for {@link Configuration}.
  *
- * @see Config
+ * @see Configuration
  */
-public final class ConfigHookRegister implements NullableComponentHookRegister {
+public final class ConfigurationHookRegister implements NullableComponentHookRegister {
 
     @Override
     public @NotNull ExtensionAnnotationHook onStartup() {
         return (context, component) -> {
-            Config annotation = component.getAnnotation();
+            Configuration annotation = component.getAnnotation();
             Application application = context.getApplication();
             ConfigurationAdapter adapter = ConfigurationAdapter.newAdapter(
                     application.getLogger(),
@@ -40,7 +40,7 @@ public final class ConfigHookRegister implements NullableComponentHookRegister {
 
     @Override
     public @NotNull Class<? extends Annotation> getAnnotationType() {
-        return Config.class;
+        return Configuration.class;
     }
 
 }

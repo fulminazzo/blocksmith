@@ -9,8 +9,8 @@ import it.fulminazzo.blocksmith.config.ConfigurationFormat
 import spock.lang.Specification
 
 @Slf4j
-class ConfigHookRegisterTest extends Specification {
-    private final ConfigHookRegister register = new ConfigHookRegister()
+class ConfigurationHookRegisterTest extends Specification {
+    private final ConfigurationHookRegister register = new ConfigurationHookRegister()
 
     void 'test that onStartup sets config bean'() {
         given:
@@ -40,7 +40,7 @@ class ConfigHookRegisterTest extends Specification {
         and:
         def component = Mock(ApplicationComponent) {
             it.type >> ConfigBean
-            it.annotation >> Stub(Config) {
+            it.annotation >> Stub(Configuration) {
                 it.format() >> format
                 it.name() >> name
             }

@@ -2,7 +2,7 @@ package it.fulminazzo.blocksmith.data.application;
 
 import it.fulminazzo.blocksmith.application.LifecycleApplication;
 import it.fulminazzo.blocksmith.config.ConfigurationFormat;
-import it.fulminazzo.blocksmith.config.application.Config;
+import it.fulminazzo.blocksmith.config.application.Configuration;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
@@ -17,7 +17,7 @@ import java.io.File;
 @Slf4j
 public final class TestApplication implements LifecycleApplication {
 
-    @Config(format = ConfigurationFormat.JSON, name = "configuration")
+    @Configuration(format = ConfigurationFormat.JSON, name = "application/configuration")
     private ConfigBean configBean;
 
     @Override
