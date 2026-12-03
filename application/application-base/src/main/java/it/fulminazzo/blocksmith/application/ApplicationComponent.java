@@ -45,6 +45,13 @@ public interface ApplicationComponent {
     @NotNull String getName();
 
     /**
+     * Gets the actual type of the component.
+     *
+     * @return the type of the component
+     */
+    @NotNull Class<?> getType();
+
+    /**
      * Gets the current value of the component.
      * Based on how it is defined, it may be {@code null}.
      *

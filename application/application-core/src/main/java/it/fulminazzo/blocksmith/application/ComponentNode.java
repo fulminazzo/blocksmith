@@ -58,15 +58,6 @@ public final class ComponentNode implements ApplicationComponent {
                 .collect(Collectors.toSet());
     }
 
-    /**
-     * Gets the component type.
-     *
-     * @return the type
-     */
-    public @NotNull Class<?> getType() {
-        return field.getType();
-    }
-
     @Override
     public <T> T getDependency(final @NotNull Class<T> dependencyClass) throws ApplicationException {
         for (final ComponentDependency dependency : dependencies.values())
@@ -84,6 +75,11 @@ public final class ComponentNode implements ApplicationComponent {
     @Override
     public @NotNull String getName() {
         return field.getName();
+    }
+
+    @Override
+    public @NotNull Class<?> getType() {
+        return field.getType();
     }
 
     @Override
