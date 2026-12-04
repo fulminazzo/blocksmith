@@ -8,7 +8,7 @@ import spock.lang.Specification
 
 class ConfigHooksFunctionalTest extends Specification {
     @Shared
-    private final LifecycleApplication application = new TestApplication()
+    final LifecycleApplication application = new TestApplication()
 
     void setupSpec() {
         application.dataFolder.deleteDir()

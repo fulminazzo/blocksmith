@@ -1,5 +1,6 @@
 package it.fulminazzo.blocksmith.config.application
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
 import groovy.util.logging.Slf4j
 import it.fulminazzo.blocksmith.application.ApplicationComponent
 import it.fulminazzo.blocksmith.application.ApplicationContext
@@ -7,10 +8,10 @@ import it.fulminazzo.blocksmith.application.LifecycleApplication
 import it.fulminazzo.blocksmith.config.ConfigurationAdapter
 import it.fulminazzo.blocksmith.config.ConfigurationFormat
 import it.fulminazzo.blocksmith.util.ResourceUtils
-import org.mockito.MockedStatic
 import org.mockito.Mockito
 import spock.lang.Specification
 
+@SuppressFBWarnings(value = ['NP_LOAD_OF_KNOWN_NULL_VALUE', 'NP_ALWAYS_NULL_EXCEPTION'])
 @Slf4j
 class ConfigurationHookRegisterTest extends Specification {
     private final ConfigurationHookRegister register = new ConfigurationHookRegister()
