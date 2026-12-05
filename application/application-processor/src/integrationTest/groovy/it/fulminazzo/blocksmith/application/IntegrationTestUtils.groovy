@@ -103,7 +103,7 @@ class IntegrationTestUtils {
         return new SourceFileObject(applicationClass)
     }
 
-    private static class SourceFileObject extends SimpleJavaFileObject {
+    private static final class SourceFileObject extends SimpleJavaFileObject {
         private final String content
 
         SourceFileObject(final JavaClass applicationClass) {

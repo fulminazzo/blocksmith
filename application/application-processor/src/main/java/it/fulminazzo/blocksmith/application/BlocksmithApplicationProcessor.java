@@ -32,9 +32,9 @@ import javax.tools.Diagnostic;
 })
 public final class BlocksmithApplicationProcessor extends AbstractProcessor {
     static final @NotNull String PLATFORMS_PATH = "blocksmith.platforms";
-    static final @NotNull String PROJECT_GROUP = "blocksmith.project-group";
-    static final @NotNull String PROJECT_NAME = "blocksmith.project-name";
-    static final @NotNull String PROJECT_VERSION = "blocksmith.project-version";
+    static final @NotNull String PROJECT_GROUP = "blocksmith.project.group";
+    static final @NotNull String PROJECT_NAME = "blocksmith.project.name";
+    static final @NotNull String PROJECT_VERSION = "blocksmith.project.version";
 
     private final @NotNull Set<PluginPlatform> requestedPlatforms = new HashSet<>();
 
