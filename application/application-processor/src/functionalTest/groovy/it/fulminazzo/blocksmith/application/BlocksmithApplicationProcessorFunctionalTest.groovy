@@ -14,7 +14,7 @@ class BlocksmithApplicationProcessorFunctionalTest extends Specification {
 
         and:
         def generatedSources = new File('build/resources/functionalTest/generated')
-        if (generatedSources.isDirectory()) generatedSources.deleteDir()
+        if (generatedSources.directory) generatedSources.deleteDir()
         generatedSources.mkdirs()
         def packageSources = new File(generatedSources, applicationClass.packageName.replace('.', File.separator))
 

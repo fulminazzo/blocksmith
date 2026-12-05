@@ -85,10 +85,7 @@ class BlocksmithApplicationProcessorTest extends Specification {
         !processor.valid
 
         and:
-        1 * messager.printMessage(
-                Diagnostic.Kind.ERROR,
-                { it ==~ /.*${expectedRequiredOption}.*/ }
-        )
+        1 * messager.printMessage(Diagnostic.Kind.ERROR) { it ==~ /.*${expectedRequiredOption}.*/ }
 
         where:
         projectGroup | projectName  | projectVersion || expectedRequiredOption
@@ -157,10 +154,7 @@ class BlocksmithApplicationProcessorTest extends Specification {
         !processor.valid
 
         and:
-        1 * messager.printMessage(
-                Diagnostic.Kind.ERROR,
-                { it ==~ /.*${invalidPlatform}.*/ }
-        )
+        1 * messager.printMessage(Diagnostic.Kind.ERROR) { it ==~ /.*${invalidPlatform}.*/ }
     }
 
     def 'test that process does not run if processor is set to invalid'() {

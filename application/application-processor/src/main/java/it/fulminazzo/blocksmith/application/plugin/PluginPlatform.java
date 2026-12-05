@@ -13,6 +13,7 @@ import javax.lang.model.element.Element;
 /**
  * Identifies all the supported platforms of the processor.
  */
+@SuppressWarnings("checkstyle:MethodsOrder")
 public enum PluginPlatform {
     BUKKIT {
         @Override
@@ -66,7 +67,6 @@ public enum PluginPlatform {
      * @param originatingElement  the element that originated this generation
      * @param filer               the filer to handle resource operations with
      */
-    @SuppressWarnings("checkstyle:MethodsOrder")
     public abstract @NotNull PluginGenerator newGenerator(
             final @NotNull ApplicationMetadata applicationMetadata,
             final @NotNull Element originatingElement,

@@ -1,6 +1,5 @@
 package it.fulminazzo.blocksmith.application
 
-
 import spock.lang.Specification
 
 class JavaClassTest extends Specification {
