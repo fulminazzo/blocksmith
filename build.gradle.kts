@@ -40,10 +40,14 @@ allprojects {
         if (project.path != rootProject.projects.base.path) api(rootProject.projects.base)
     }
 
+    val spockVersion = if (path == rootProject.projects.blocksmithGradlePlugin.path)
+        rootProject.libs.versions.spock.gradle.plugin.get()
+    else rootProject.libs.versions.spock.core.get()
+
     testing {
         suites {
             withType<JvmTestSuite> {
-                useSpock(rootProject.libs.versions.spock.core.get())
+                useSpock(spockVersion)
                 dependencies {
                     rootProject.libs.bundles.annotations.get().forEach { implementation(it) }
                     annotationProcessor(rootProject.libs.lombok.get())
@@ -86,6 +90,7 @@ subprojects {
 dependencies {
     subprojects
         .filter { !it.name.endsWith("-$testingModuleName") }
+        .filter { it.path != projects.blocksmithGradlePlugin.path }
         .forEach { implementation(it) }
 }
 
