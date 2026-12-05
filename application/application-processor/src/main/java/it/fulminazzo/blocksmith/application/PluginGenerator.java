@@ -21,9 +21,10 @@ import javax.tools.StandardLocation;
  * Generates the plugin descriptor file and the required main class for the implementing platform.
  */
 public abstract class PluginGenerator {
+    protected final @NotNull ApplicationMetadata applicationMetadata;
+
     private final @NotNull Logger logger = LoggerFactory.getLogger(getClass());
 
-    private final @NotNull ApplicationMetadata applicationMetadata;
     private final @NotNull Element originatingElement;
     private final @NotNull Filer filer;
 
@@ -94,6 +95,31 @@ public abstract class PluginGenerator {
     }
 
     /**
+     * The code to initialize the delegate application in the platform main class.
+     *
+     * @return the code
+     */
+    protected @NotNull String initializeDelegateApplication() {
+        final JavaClass platformApplication = getPlatformApplicationClass();
+        return String.format("new %s(this)", platformApplication.getClassName());
+    }
+
+    /**
+     * Gets the platform application class.
+     * <br>
+     * This refers to a class provided by the platform of interested useful for delegation.
+     *
+     * @return the platform application class
+     */
+    protected @NotNull JavaClass getPlatformApplicationClass() {
+        JavaClass baseClass = JavaClass.fromString(Application.class.getName());
+        return new JavaClass(
+                baseClass.getPackagePath() + "." + getName().toLowerCase(Locale.ROOT),
+                getName() + baseClass.getClassName()
+        );
+    }
+
+    /**
      * Creates the main class for the platform that will be targeted by the plugin descriptor file.
      *
      * @throws IOException in case any I/O error occurs
@@ -120,7 +146,7 @@ public abstract class PluginGenerator {
                             + "\tpublic %2$s() {\n"
                             + "\t\tsuper(new %6$s());\n"
                             + "\t\t%8$s application = (%8$s) super.getApplication();\n"
-                            + "\t\tapplication.setDelegate(new %10$s(this));\n"
+                            + "\t\tapplication.setDelegate(%10$s);\n"
                             + "\t}\n"
                             + "\n"
                             + "}\n",
@@ -133,7 +159,7 @@ public abstract class PluginGenerator {
                     delegateApplication,
                     delegateApplication.getClassName(),
                     platformApplication,
-                    platformApplication.getClassName()
+                    initializeDelegateApplication()
             ));
         }
     }
@@ -173,14 +199,6 @@ public abstract class PluginGenerator {
         return new JavaClass(
                 mainClass.getPackagePath(),
                 getName() + mainClass.getClassName()
-        );
-    }
-
-    private @NotNull JavaClass getPlatformApplicationClass() {
-        JavaClass baseClass = JavaClass.fromString(Application.class.getName());
-        return new JavaClass(
-                baseClass.getPackagePath() + "." + getName().toLowerCase(Locale.ROOT),
-                getName() + baseClass.getClassName()
         );
     }
 

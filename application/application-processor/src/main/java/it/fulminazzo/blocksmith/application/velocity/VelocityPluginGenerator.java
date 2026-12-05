@@ -33,6 +33,16 @@ public final class VelocityPluginGenerator extends PluginGenerator {
     }
 
     @Override
+    protected @NotNull String initializeDelegateApplication() {
+        final JavaClass platformApplication = getPlatformApplicationClass();
+        return String.format("new %1$s(\"%2$s\", \"%3$s\", this)",
+                platformApplication.getClassName(),
+                applicationMetadata.getName(),
+                applicationMetadata.getVersion()
+        );
+    }
+
+    @Override
     protected @NotNull PluginMetadata applicationToPluginMetadata(
             @NotNull ApplicationMetadata applicationMetadata,
             @NotNull JavaClass mainClass
