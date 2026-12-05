@@ -1,6 +1,5 @@
 package it.fulminazzo.blocksmith.application.bukkit
 
-
 import org.bukkit.Server
 import org.bukkit.plugin.Plugin
 import org.bukkit.plugin.PluginDescriptionFile
