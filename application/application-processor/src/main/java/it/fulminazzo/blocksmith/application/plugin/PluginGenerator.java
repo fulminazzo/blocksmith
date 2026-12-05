@@ -2,7 +2,7 @@ package it.fulminazzo.blocksmith.application.plugin;
 
 import it.fulminazzo.blocksmith.application.Application;
 import it.fulminazzo.blocksmith.application.BlocksmithApplication;
-import it.fulminazzo.blocksmith.application.DelegateApplication;
+import it.fulminazzo.blocksmith.application.IDelegateApplication;
 import it.fulminazzo.blocksmith.config.ConfigurationAdapter;
 import it.fulminazzo.blocksmith.config.ConfigurationFormat;
 import org.jetbrains.annotations.NotNull;
@@ -128,7 +128,7 @@ public abstract class PluginGenerator {
      * @throws IOException in case any I/O error occurs
      */
     void writePlatformMainClass() throws IOException {
-        final JavaClass delegateApplication = JavaClass.fromString(DelegateApplication.class.getName());
+        final JavaClass delegateApplication = JavaClass.fromString(IDelegateApplication.class.getName());
         final JavaClass platformBlocksmithApplication = getPlatformBlocksmithApplicationClass();
         final JavaClass platformApplication = getPlatformApplicationClass();
         final JavaClass pluginClass = getPlatformMainClass();
