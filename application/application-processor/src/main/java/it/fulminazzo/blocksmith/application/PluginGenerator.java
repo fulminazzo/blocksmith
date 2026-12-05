@@ -107,21 +107,22 @@ public abstract class PluginGenerator {
         final JavaClass pluginClass = getPlatformMainClass();
         final JavaClass mainClass = applicationMetadata.getMainClass().impl();
 
-        JavaFileObject file = filer.createClassFile(pluginClass.toString(), originatingElement);
+        JavaFileObject file = filer.createSourceFile(pluginClass.toString(), originatingElement);
         try (Writer writer = file.openWriter()) {
             writer.write(String.format(
-                    "package %1$s\n"
-                            + "import %3$s\n"
-                            + "import %5$s\n"
-                            + "import %7$s\n"
-                            + "import %9$s\n"
+                    "package %1$s;\n"
+                            + "\n"
+                            + "import %3$s;\n"
+                            + "import %5$s;\n"
+                            + "import %7$s;\n"
+                            + "import %9$s;\n"
                             + "\n"
                             + "public final class %2$s extends %4$s {\n"
                             + "\n"
                             + "\tpublic %2$s() {\n"
                             + "\t\tsuper(new %6$s());\n"
                             + "\t\t%8$s application = (%8$s) super.getApplication();\n"
-                            + "\t\tapplication.setDelegate(new %10$s(this));"
+                            + "\t\tapplication.setDelegate(new %10$s(this));\n"
                             + "\t}\n"
                             + "\n"
                             + "}\n",
