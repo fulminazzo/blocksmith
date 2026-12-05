@@ -8,4 +8,7 @@ dependencies {
 
     integrationTestImplementation(libs.bungeecord)
     integrationTestImplementation(rootProject.projects.application.applicationBungeecord)
+
+    integrationTestImplementation(libs.velocity)
+    integrationTestImplementation(rootProject.projects.application.applicationVelocity)
 }
