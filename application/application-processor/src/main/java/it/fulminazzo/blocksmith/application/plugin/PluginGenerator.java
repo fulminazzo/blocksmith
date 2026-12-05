@@ -189,7 +189,8 @@ public abstract class PluginGenerator {
             FileObject resource = filer.createResource(
                     StandardLocation.CLASS_OUTPUT,
                     "",
-                    descriptorFileName() + "." + fileFormat.getFileExtension()
+                    descriptorFileName() + "." + fileFormat.getFileExtension(),
+                    originatingElement
             );
             File file = Paths.get(resource.toUri()).toFile();
             adapter.store(file, pluginMetadata);

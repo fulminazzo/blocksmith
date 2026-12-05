@@ -1,17 +1,15 @@
 package it.fulminazzo.blocksmith.application
 
 import it.fulminazzo.blocksmith.application.plugin.PluginPlatform
-import org.jetbrains.annotations.NotNull
 import spock.lang.Specification
 
-import javax.annotation.processing.Messager
-import javax.annotation.processing.ProcessingEnvironment
-import javax.annotation.processing.RoundEnvironment
+import javax.annotation.processing.*
 import javax.lang.model.element.Element
 import javax.lang.model.element.ElementKind
 import javax.lang.model.element.Name
 import javax.lang.model.element.TypeElement
 import javax.tools.Diagnostic
+import javax.tools.JavaFileObject
 
 class BlocksmithApplicationProcessorTest extends Specification {
     private final BlocksmithApplicationProcessor processor = new BlocksmithApplicationProcessor()
@@ -228,7 +226,113 @@ class BlocksmithApplicationProcessorTest extends Specification {
         )
     }
 
-    @NotNull
+    def 'test that process fails with message if an error occurs while generating main class'() {
+        given:
+        def mockException = new IOException('Could not create main class file')
+
+        and:
+        def environment = processingEnv
+        environment.filer >> Mock(Filer) {
+            it.createSourceFile(_, _) >> Mock(JavaFileObject) {
+                it.openWriter() >> {
+                    throw mockException
+                }
+            }
+        }
+
+        and:
+        processor.init(environment)
+
+        and:
+        def element = Mock(TypeElement) {
+            it.kind >> ElementKind.CLASS
+            it.getAnnotation(BlocksmithApplication) >> Stub(BlocksmithApplication) {
+                it.name() >> 'TestPlugin'
+                it.version() >> '1.0'
+                it.description() >> ''
+                it.authors() >> []
+                it.website() >> ''
+                it.dependencies() >> []
+                it.optionalDependencies() >> []
+            }
+            it.qualifiedName >> Mock(Name) {
+                it.toString() >> 'it.fulminazzo.TestPlugin'
+            }
+            it.enclosedElements >> []
+        }
+
+        when:
+        def result = processor.process([] as Set, Mock(RoundEnvironment) {
+            it.getElementsAnnotatedWith(BlocksmithApplication) >> ([element] as Set)
+        })
+
+        then:
+        !result
+
+        and:
+        1 * environment.messager.printMessage(
+                Diagnostic.Kind.ERROR,
+                { it ==~ /.*${mockException.message}*/ },
+                element
+        )
+    }
+
+    def 'test that process fails with message if an error occurs while generating plugin class'() {
+        given:
+        def mockException = new IOException('Could not create plugin class file')
+
+        and:
+        def environment = processingEnv
+        environment.filer >> Mock(Filer) {
+            it.createResource(_, _, _, _) >> { throw new FilerException('Skip descriptor creation') }
+            it.createSourceFile(_, _) >> { a ->
+                if (a[0].endsWith('Impl')) throw new FilerException('Skip main class creation')
+                else return Mock(JavaFileObject) {
+                    it.openWriter() >> {
+                        throw mockException
+                    }
+                }
+            }
+        }
+
+        and:
+        processor.init(environment)
+        processor.requestedPlatforms.add(PluginPlatform.BUKKIT)
+
+        and:
+        def element = Mock(TypeElement) {
+            it.kind >> ElementKind.CLASS
+            it.getAnnotation(BlocksmithApplication) >> Stub(BlocksmithApplication) {
+                it.name() >> 'TestPlugin'
+                it.version() >> '1.0'
+                it.description() >> ''
+                it.authors() >> []
+                it.website() >> ''
+                it.dependencies() >> []
+                it.optionalDependencies() >> []
+            }
+            it.qualifiedName >> Mock(Name) {
+                it.toString() >> 'it.fulminazzo.TestPlugin'
+            }
+            it.enclosedElements >> []
+        }
+
+        when:
+        def result = processor.process([] as Set, Mock(RoundEnvironment) {
+            it.getElementsAnnotatedWith(BlocksmithApplication) >> ([element] as Set)
+        })
+
+        then:
+        !result
+
+        and:
+        1 * environment.messager.printMessage(
+                Diagnostic.Kind.ERROR,
+                { it ==~ /.*${mockException.message}*/ },
+                element
+        )
+    }
+
     ProcessingEnvironment getProcessingEnv() {
         return Mock(ProcessingEnvironment) {
             it.options >> [

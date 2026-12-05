@@ -13,6 +13,7 @@ import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
 import java.util.*;
 import javax.annotation.processing.Filer;
+import javax.annotation.processing.FilerException;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
@@ -50,7 +51,7 @@ final class MainClassGenerator {
         JavaFileObject file;
         try {
             file = filer.createSourceFile(mainClassImpl.toString(), originatingElement);
-        } catch (IOException e) {
+        } catch (FilerException e) {
             // Already created or user-provided, skip
             return;
         }
