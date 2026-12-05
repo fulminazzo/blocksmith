@@ -44,5 +44,7 @@ include(
 
     "application:application-bukkit",
     "application:application-bungeecord",
-    "application:application-velocity"
+    "application:application-velocity",
+
+    "application:application-processor"
 )
