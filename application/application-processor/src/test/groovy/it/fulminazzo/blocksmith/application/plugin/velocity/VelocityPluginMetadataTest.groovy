@@ -1,7 +1,7 @@
 package it.fulminazzo.blocksmith.application.plugin.velocity
 
-import it.fulminazzo.blocksmith.application.plugin.ApplicationMetadata
-import it.fulminazzo.blocksmith.application.plugin.JavaClass
+import it.fulminazzo.blocksmith.application.ApplicationMetadata
+import it.fulminazzo.blocksmith.application.JavaClass
 import spock.lang.Specification
 
 class VelocityPluginMetadataTest extends Specification {

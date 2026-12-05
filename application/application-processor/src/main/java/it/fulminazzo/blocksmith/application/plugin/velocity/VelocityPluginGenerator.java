@@ -1,7 +1,7 @@
 package it.fulminazzo.blocksmith.application.plugin.velocity;
 
-import it.fulminazzo.blocksmith.application.plugin.ApplicationMetadata;
-import it.fulminazzo.blocksmith.application.plugin.JavaClass;
+import it.fulminazzo.blocksmith.application.ApplicationMetadata;
+import it.fulminazzo.blocksmith.application.JavaClass;
 import it.fulminazzo.blocksmith.application.plugin.PluginGenerator;
 import it.fulminazzo.blocksmith.application.plugin.PluginMetadata;
 import it.fulminazzo.blocksmith.config.ConfigurationFormat;

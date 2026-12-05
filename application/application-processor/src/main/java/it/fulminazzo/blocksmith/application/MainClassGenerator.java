@@ -1,6 +1,5 @@
 package it.fulminazzo.blocksmith.application;
 
-import it.fulminazzo.blocksmith.application.plugin.JavaClass;
 import it.fulminazzo.blocksmith.reflect.Reflect;
 import lombok.RequiredArgsConstructor;
 import lombok.Value;

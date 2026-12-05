@@ -1,6 +1,6 @@
 package it.fulminazzo.blocksmith.application
 
-import it.fulminazzo.blocksmith.application.plugin.JavaClass
+
 import it.fulminazzo.blocksmith.plugingenerator.FulminazzoApplication
 import spock.lang.Specification
 

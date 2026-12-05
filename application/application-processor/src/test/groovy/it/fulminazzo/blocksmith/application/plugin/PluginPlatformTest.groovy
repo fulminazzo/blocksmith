@@ -1,5 +1,6 @@
 package it.fulminazzo.blocksmith.application.plugin
 
+import it.fulminazzo.blocksmith.application.ApplicationMetadata
 import it.fulminazzo.blocksmith.application.plugin.bukkit.BukkitPluginGenerator
 import it.fulminazzo.blocksmith.application.plugin.bungee.BungeePluginGenerator
 import it.fulminazzo.blocksmith.application.plugin.velocity.VelocityPluginGenerator

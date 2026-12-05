@@ -1,4 +1,4 @@
-package it.fulminazzo.blocksmith.application.plugin;
+package it.fulminazzo.blocksmith.application;
 
 import lombok.Builder;
 import lombok.Value;

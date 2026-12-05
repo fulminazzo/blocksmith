@@ -1,8 +1,6 @@
 package it.fulminazzo.blocksmith.application.plugin;
 
-import it.fulminazzo.blocksmith.application.Application;
-import it.fulminazzo.blocksmith.application.BlocksmithApplication;
-import it.fulminazzo.blocksmith.application.IDelegateApplication;
+import it.fulminazzo.blocksmith.application.*;
 import it.fulminazzo.blocksmith.config.ConfigurationAdapter;
 import it.fulminazzo.blocksmith.config.ConfigurationFormat;
 import org.jetbrains.annotations.NotNull;

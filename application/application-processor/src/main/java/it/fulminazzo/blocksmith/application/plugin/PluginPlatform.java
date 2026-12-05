@@ -1,10 +1,12 @@
 package it.fulminazzo.blocksmith.application.plugin;
 
+import it.fulminazzo.blocksmith.application.ApplicationMetadata;
 import it.fulminazzo.blocksmith.application.plugin.bukkit.BukkitPluginGenerator;
 import it.fulminazzo.blocksmith.application.plugin.bungee.BungeePluginGenerator;
 import it.fulminazzo.blocksmith.application.plugin.velocity.VelocityPluginGenerator;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Locale;
 import javax.annotation.processing.Filer;
 import javax.lang.model.element.Element;
 
@@ -70,5 +72,15 @@ public enum PluginPlatform {
             final @NotNull Element originatingElement,
             final @NotNull Filer filer
     );
+
+    /**
+     * Gets the formatted name of this platform.
+     *
+     * @return the name
+     */
+    public @NotNull String getName() {
+        String name = name();
+        return name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1).toLowerCase(Locale.ROOT);
+    }
 
 }
