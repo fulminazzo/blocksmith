@@ -24,7 +24,6 @@ public abstract class PluginGenerator {
     private final @NotNull Logger logger = LoggerFactory.getLogger(getClass());
 
     private final @NotNull ApplicationMetadata applicationMetadata;
-    private final @NotNull PluginMetadata pluginMetadata;
     private final @NotNull Element originatingElement;
     private final @NotNull Filer filer;
 
@@ -41,7 +40,6 @@ public abstract class PluginGenerator {
             final @NotNull Filer filer
     ) {
         this.applicationMetadata = applicationMetadata;
-        this.pluginMetadata = applicationToPluginMetadata(applicationMetadata, getPlatformMainClass());
         this.originatingElement = originatingElement;
         this.filer = filer;
     }
@@ -146,6 +144,8 @@ public abstract class PluginGenerator {
      * @throws IOException in case any I/O error occurs
      */
     void writeDescriptorFile() throws IOException {
+        PluginMetadata pluginMetadata = applicationToPluginMetadata(applicationMetadata, getPlatformMainClass());
+
         ConfigurationFormat fileFormat = descriptorFileFormat();
         ConfigurationAdapter adapter = ConfigurationAdapter.newAdapter(
                 logger,
