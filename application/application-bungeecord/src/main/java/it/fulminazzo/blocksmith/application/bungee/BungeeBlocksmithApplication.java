@@ -1,5 +1,9 @@
-package it.fulminazzo.blocksmith.application;
+package it.fulminazzo.blocksmith.application.bungee;
 
+import it.fulminazzo.blocksmith.application.ApplicationErrorDisplayer;
+import it.fulminazzo.blocksmith.application.ApplicationException;
+import it.fulminazzo.blocksmith.application.ApplicationInitializer;
+import it.fulminazzo.blocksmith.application.LifecycleApplication;
 import lombok.AccessLevel;
 import lombok.Getter;
 import net.md_5.bungee.api.plugin.Plugin;

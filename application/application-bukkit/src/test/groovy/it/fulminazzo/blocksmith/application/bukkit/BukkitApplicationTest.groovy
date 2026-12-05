@@ -1,20 +1,20 @@
-package it.fulminazzo.blocksmith.application
+package it.fulminazzo.blocksmith.application.bukkit
 
-import net.md_5.bungee.api.ProxyServer
-import net.md_5.bungee.api.plugin.Plugin
-import net.md_5.bungee.api.plugin.PluginDescription
+
+import org.bukkit.Server
+import org.bukkit.plugin.Plugin
+import org.bukkit.plugin.PluginDescriptionFile
 import spock.lang.Specification
-import spock.mock.MockMakers
 
 import java.util.logging.Logger as JavaLogger
 
-class BungeeApplicationTest extends Specification {
+class BukkitApplicationTest extends Specification {
 
     def 'get #methodName returns the expected value'() {
         given:
-        def plugin = Mock(Plugin, mockMaker : MockMakers.mockito) {
-            it.description >> Mock(PluginDescription) {
-                it.name >> 'Plugin'
+        def plugin = Mock(Plugin) {
+            it.name >> 'Plugin'
+            it.description >> Mock(PluginDescriptionFile) {
                 it.version >> '1.0'
             }
             it.dataFolder >> new File('build/resources/test/Plugin')
@@ -22,7 +22,7 @@ class BungeeApplicationTest extends Specification {
         }
 
         and:
-        def application = new BungeeApplication(plugin)
+        def application = new BukkitApplication(plugin)
 
         when:
         def result = application."${methodName}"()
@@ -47,24 +47,24 @@ class BungeeApplicationTest extends Specification {
         }
 
         and:
-        def application = new BungeeApplication(plugin)
+        def application = new BukkitApplication(plugin)
 
         expect:
         application.logger.name == loggerName
     }
 
-    def 'getHost returns the plugin proxy'() {
+    def 'getHost returns the plugin server'() {
         given:
         def plugin = Mock(Plugin) {
-            it.proxy >> Mock(ProxyServer)
+            it.server >> Mock(Server)
             it.logger >> JavaLogger.getLogger('plugin-logger')
         }
 
         and:
-        def application = new BungeeApplication(plugin)
+        def application = new BukkitApplication(plugin)
 
         expect:
-        application.host.is(plugin.proxy)
+        application.host.is(plugin.server)
     }
 
 }

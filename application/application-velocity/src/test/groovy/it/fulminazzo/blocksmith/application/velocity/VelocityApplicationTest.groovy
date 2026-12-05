@@ -1,4 +1,4 @@
-package it.fulminazzo.blocksmith.application
+package it.fulminazzo.blocksmith.application.velocity
 
 import com.velocitypowered.api.proxy.ProxyServer
 import org.slf4j.Logger

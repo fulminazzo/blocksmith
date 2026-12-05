@@ -1,19 +1,21 @@
-package it.fulminazzo.blocksmith.application
+package it.fulminazzo.blocksmith.application.bungee
 
-import org.bukkit.Server
-import org.bukkit.plugin.Plugin
-import org.bukkit.plugin.PluginDescriptionFile
+
+import net.md_5.bungee.api.ProxyServer
+import net.md_5.bungee.api.plugin.Plugin
+import net.md_5.bungee.api.plugin.PluginDescription
 import spock.lang.Specification
+import spock.mock.MockMakers
 
 import java.util.logging.Logger as JavaLogger
 
-class BukkitApplicationTest extends Specification {
+class BungeeApplicationTest extends Specification {
 
     def 'get #methodName returns the expected value'() {
         given:
-        def plugin = Mock(Plugin) {
-            it.name >> 'Plugin'
-            it.description >> Mock(PluginDescriptionFile) {
+        def plugin = Mock(Plugin, mockMaker : MockMakers.mockito) {
+            it.description >> Mock(PluginDescription) {
+                it.name >> 'Plugin'
                 it.version >> '1.0'
             }
             it.dataFolder >> new File('build/resources/test/Plugin')
@@ -21,7 +23,7 @@ class BukkitApplicationTest extends Specification {
         }
 
         and:
-        def application = new BukkitApplication(plugin)
+        def application = new BungeeApplication(plugin)
 
         when:
         def result = application."${methodName}"()
@@ -46,24 +48,24 @@ class BukkitApplicationTest extends Specification {
         }
 
         and:
-        def application = new BukkitApplication(plugin)
+        def application = new BungeeApplication(plugin)
 
         expect:
         application.logger.name == loggerName
     }
 
-    def 'getHost returns the plugin server'() {
+    def 'getHost returns the plugin proxy'() {
         given:
         def plugin = Mock(Plugin) {
-            it.server >> Mock(Server)
+            it.proxy >> Mock(ProxyServer)
             it.logger >> JavaLogger.getLogger('plugin-logger')
         }
 
         and:
-        def application = new BukkitApplication(plugin)
+        def application = new BungeeApplication(plugin)
 
         expect:
-        application.host.is(plugin.server)
+        application.host.is(plugin.proxy)
     }
 
 }
