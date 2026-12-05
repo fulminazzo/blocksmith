@@ -5,4 +5,7 @@ dependencies {
 
     integrationTestImplementation(libs.bukkit)
     integrationTestImplementation(rootProject.projects.application.applicationBukkit)
+
+    integrationTestImplementation(libs.bungeecord)
+    integrationTestImplementation(rootProject.projects.application.applicationBungeecord)
 }
