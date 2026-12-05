@@ -15,6 +15,15 @@ class ReflectTest extends Specification {
         reflect = new Reflect(String, '')
     }
 
+    def 'test that getMethod finds a method with a single varargs parameter by its array type'() {
+        given:
+        def reflect = new Reflect(ProcessBuilder, new ProcessBuilder())
+        def expected = ProcessBuilder.getDeclaredMethod('command', String[].class)
+
+        expect:
+        reflect.getMethod('command', String[].class) == expected
+    }
+
     def 'test that init with #exception throws #expected'() {
         given:
         def constructor = Mock(Constructor)
