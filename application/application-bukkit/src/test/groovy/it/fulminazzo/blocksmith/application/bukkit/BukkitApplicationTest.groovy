@@ -1,4 +1,4 @@
-package it.fulminazzo.blocksmith.application
+package it.fulminazzo.blocksmith.application.bukkit
 
 import org.bukkit.Server
 import org.bukkit.plugin.Plugin

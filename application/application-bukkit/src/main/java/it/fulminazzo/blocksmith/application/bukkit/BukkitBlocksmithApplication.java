@@ -1,22 +1,20 @@
-package it.fulminazzo.blocksmith.application;
+package it.fulminazzo.blocksmith.application.bukkit;
 
-import com.velocitypowered.api.event.Subscribe;
-import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
-import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
-import com.velocitypowered.api.plugin.annotation.DataDirectory;
-import com.velocitypowered.api.proxy.ProxyServer;
+import it.fulminazzo.blocksmith.application.ApplicationErrorDisplayer;
+import it.fulminazzo.blocksmith.application.ApplicationException;
+import it.fulminazzo.blocksmith.application.ApplicationInitializer;
+import it.fulminazzo.blocksmith.application.LifecycleApplication;
 import lombok.AccessLevel;
 import lombok.Getter;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 
-import java.nio.file.Path;
-
 /**
- * Entry-point of a Velocity plugin that binds with an application initializer
+ * Entry-point of a Bukkit plugin that binds with an application initializer
  * to handle the lifecycle of an application.
  * <br>
- * It is advised to be used in combination with {@link VelocityApplication}
+ * It is advised to be used in combination with {@link BukkitApplication}
  * to minimize the boilerplate code.
  * <br>
  * Usage example:
@@ -40,18 +38,12 @@ import java.nio.file.Path;
  *     }</pre>
  *     </li>the plugin main class:
  *     <pre>{@code
- *     @Plugin(id = "myplugin", name = "MyPlugin", version = "1.0.0")
- *     public class MyPlugin extends VelocityBlocksmithApplication {
+ *     public class MyPlugin extends BukkitBlocksmithApplication {
  *
- *         @Inject
- *         public MyPlugin(
- *             ProxyServer server,
- *             Logger logger,
- *             @DataDirectory Path dataDirectory
- *         ) {
- *             super(new MyApplication(), server, logger, dataDirectory);
+ *         public MyPlugin() {
+ *             super(new MyApplication());
  *             DelegateApplication application = (DelegateApplication) getApplication();
- *             application.setDelegate(new VelocityApplication("MyPlugin", "1.0.0", this));
+ *             application.setDelegate(new BukkitApplication(this));
  *         }
  *
  *     }
@@ -59,42 +51,27 @@ import java.nio.file.Path;
  * </ul>
  *
  * @see LifecycleApplication
- * @see VelocityApplication
+ * @see BukkitApplication
  * @see ApplicationInitializer
  */
-@SuppressWarnings("checkstyle:MissingJavadocMethod") // for events
-public abstract class VelocityBlocksmithApplication {
+public abstract class BukkitBlocksmithApplication extends JavaPlugin {
     @Getter(AccessLevel.PROTECTED)
     private final @NotNull LifecycleApplication application;
     private final @NotNull ApplicationInitializer initializer;
-
-    @Getter
-    private final @NotNull ProxyServer server;
-    @Getter
-    private final @NotNull Logger logger;
-    @Getter
-    private final @NotNull Path dataDirectory;
-
     private volatile boolean loadFailed;
 
     /**
-     * Instantiates a new Velocity blocksmith application.
+     * Instantiates a new Bukkit blocksmith application.
      *
      * @param application the application to delegate to
      */
-    public VelocityBlocksmithApplication(
-            final @NotNull LifecycleApplication application,
-            final @NotNull ProxyServer server,
-            final @NotNull Logger logger,
-            final @NotNull @DataDirectory Path dataDirectory
-    ) {
+    public BukkitBlocksmithApplication(final @NotNull LifecycleApplication application) {
         this.application = application;
         this.initializer = new ApplicationInitializer(application);
+    }
 
-        this.server = server;
-        this.logger = logger;
-        this.dataDirectory = dataDirectory;
-
+    @Override
+    public void onLoad() {
         try {
             initializer.initialize();
         } catch (Exception e) {
@@ -102,23 +79,25 @@ public abstract class VelocityBlocksmithApplication {
             // however, in this case, we want to catch all exceptions
             // because we want to log them nicely and then fail the application
             loadFailed = true;
+            Logger logger = application.getLogger();
             logger.error(
                     "Could not initialize {}: {}",
-                    application.getClass().getName(),
+                    application.getFullName(),
                     ApplicationErrorDisplayer.describe(e)
             );
             logger.debug("Initialization failure details:", e);
         }
     }
 
-    @Subscribe
-    public void on(final @NotNull ProxyInitializeEvent event) {
+    @Override
+    public void onEnable() {
         Logger logger = application.getLogger();
         if (loadFailed) {
             logger.error(
                     "Skipping the startup of {} because its initialization failed (see the errors above).",
                     application.getFullName()
             );
+            getServer().getPluginManager().disablePlugin(this);
             return;
         }
         try {
@@ -128,16 +107,14 @@ public abstract class VelocityBlocksmithApplication {
             // however, in this case, we want to catch all exceptions
             // because we want to log them nicely and then fail the application
             logger.error("Could not start {}: {}", application.getFullName(), ApplicationErrorDisplayer.describe(e));
-            logger.error(
-                    "{} will stay loaded but functionality will be disabled until these errors are resolved.",
-                    application.getFullName()
-            );
+            logger.error("Disabling {} to prevent further errors.", application.getName());
             logger.debug("Startup failure details:", e);
+            getServer().getPluginManager().disablePlugin(this);
         }
     }
 
-    @Subscribe
-    public void on(final @NotNull ProxyShutdownEvent event) {
+    @Override
+    public void onDisable() {
         Logger logger = application.getLogger();
         try {
             initializer.stop();

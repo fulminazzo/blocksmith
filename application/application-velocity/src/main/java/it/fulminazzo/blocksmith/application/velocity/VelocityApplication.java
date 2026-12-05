@@ -1,5 +1,6 @@
-package it.fulminazzo.blocksmith.application;
+package it.fulminazzo.blocksmith.application.velocity;
 
+import it.fulminazzo.blocksmith.application.Application;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Value;

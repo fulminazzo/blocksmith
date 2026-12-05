@@ -1,8 +1,11 @@
-package it.fulminazzo.blocksmith.application
+package it.fulminazzo.blocksmith.application.velocity
 
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent
 import com.velocitypowered.api.proxy.ProxyServer
+import it.fulminazzo.blocksmith.application.ApplicationException
+import it.fulminazzo.blocksmith.application.ApplicationInitializer
+import it.fulminazzo.blocksmith.application.DelegateApplication
 import it.fulminazzo.blocksmith.reflect.Reflect
 import org.mockito.Mockito
 import org.slf4j.Logger

@@ -1,5 +1,6 @@
-package it.fulminazzo.blocksmith.application;
+package it.fulminazzo.blocksmith.application.bungee;
 
+import it.fulminazzo.blocksmith.application.Application;
 import it.fulminazzo.blocksmith.reflect.Reflect;
 import lombok.Getter;
 import net.md_5.bungee.api.plugin.Plugin;
