@@ -16,11 +16,19 @@ class MainClassGeneratorTest extends Specification {
                     it.kind >> ElementKind.METHOD
                     it.simpleName >> new TestName('getName')
                     it.parameters >> []
+                    it.modifiers >> []
                 },
                 Mock(ExecutableElement) {
                     it.kind >> ElementKind.METHOD
                     it.simpleName >> new TestName('getLogger')
+                    it.parameters >> []
+                    it.modifiers >> [Modifier.ABSTRACT]
+                },
+                Mock(ExecutableElement) {
+                    it.kind >> ElementKind.METHOD
+                    it.simpleName >> new TestName('getVersion')
                     it.parameters >> [Mock(VariableElement)]
+                    it.modifiers >> []
                 }
         ]
         def generator = new MainClassGenerator(JavaClass.fromString(getClass().name), Mock(Element), Mock(Filer))

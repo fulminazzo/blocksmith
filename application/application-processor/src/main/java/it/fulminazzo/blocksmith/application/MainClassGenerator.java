@@ -98,6 +98,7 @@ final class MainClassGenerator {
             if (classMethods.stream().noneMatch(m ->
                     m.getSimpleName().toString().equals(method.getName())
                             && m.getParameters().size() == method.getParameters().length
+                            && !m.getModifiers().contains(javax.lang.model.element.Modifier.ABSTRACT)
             )) methodsToOverride.add(OverrideMethod.from(
                     method,
                     method.getDeclaringClass().equals(Application.class)
