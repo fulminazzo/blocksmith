@@ -2,7 +2,7 @@ package it.fulminazzo.blocksmith.application.plugin.bukkit
 
 import groovy.util.logging.Slf4j
 import it.fulminazzo.blocksmith.application.plugin.ApplicationMetadata
-import it.fulminazzo.blocksmith.application.plugin.IntegrationTestUtils
+import it.fulminazzo.blocksmith.application.IntegrationTestUtils
 import it.fulminazzo.blocksmith.application.plugin.JavaClass
 import it.fulminazzo.blocksmith.config.ConfigurationAdapter
 import it.fulminazzo.blocksmith.config.ConfigurationFormat

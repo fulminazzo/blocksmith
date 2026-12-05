@@ -1,4 +1,7 @@
-package it.fulminazzo.blocksmith.application.plugin
+package it.fulminazzo.blocksmith.application
+
+import it.fulminazzo.blocksmith.application.plugin.JavaClass
+import it.fulminazzo.blocksmith.application.plugin.PluginGenerator
 
 import javax.annotation.processing.AbstractProcessor
 import javax.annotation.processing.RoundEnvironment
@@ -32,6 +35,29 @@ class IntegrationTestUtils {
             final JavaClass applicationClass,
             final Closure<PluginGenerator> createPluginGenerator
     ) {
+        return callCompileTask(generatedSources, applicationClass) { e, p ->
+            if (descriptorFile.exists()) return false
+            createPluginGenerator(e, p.filer).generateFiles()
+            return true
+        }
+    }
+
+    /**
+     * Creates a new Java compilation task with the given parameters,
+     * to simulate the functioning of an annotation processor.
+     *
+     * @param generatedSources the directory where the generated sources will be placed
+     * @param applicationClass the main class of the application
+     * @param processorTask the code to be executed by the annotation processor
+     *                      (returns {@code false} if the processor should stop).
+     *                      It takes as input the requesting element and processing environment
+     * @return {@code true} if compilation was successful
+     */
+    static boolean callCompileTask(
+            final File generatedSources,
+            final JavaClass applicationClass,
+            final Closure<Boolean> processorTask
+    ) {
         def compiler = ToolProvider.systemJavaCompiler
         def fileManager = compiler.getStandardFileManager(null, null, null)
 
@@ -62,10 +88,9 @@ class IntegrationTestUtils {
 
                 @Override
                 boolean process(final Set<? extends TypeElement> set, final RoundEnvironment environment) {
-                    if (environment.processingOver() || descriptorFile.exists()) return false
+                    if (environment.processingOver()) return false
                     def element = environment.rootElements.iterator().next()
-                    createPluginGenerator(element, processingEnv.filer).generateFiles()
-                    return false
+                    return processorTask.call(element, processingEnv)
                 }
 
             }

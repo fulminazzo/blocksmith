@@ -1,6 +1,7 @@
 package it.fulminazzo.blocksmith.application.plugin
 
 import groovy.util.logging.Slf4j
+import it.fulminazzo.blocksmith.application.IntegrationTestUtils
 import it.fulminazzo.blocksmith.application.platform.PlatformPluginGenerator
 import it.fulminazzo.blocksmith.application.platform.PlatformPluginMetadata
 import it.fulminazzo.blocksmith.config.ConfigurationAdapter
