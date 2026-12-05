@@ -1,4 +1,4 @@
-package it.fulminazzo.blocksmith.application;
+package it.fulminazzo.blocksmith.application.plugin;
 
 /**
  * Represents the metadata of a plugin.

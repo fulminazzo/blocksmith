@@ -1,9 +1,9 @@
 package it.fulminazzo.blocksmith.application.platform;
 
-import it.fulminazzo.blocksmith.application.ApplicationMetadata;
-import it.fulminazzo.blocksmith.application.JavaClass;
-import it.fulminazzo.blocksmith.application.PluginGenerator;
-import it.fulminazzo.blocksmith.application.PluginMetadata;
+import it.fulminazzo.blocksmith.application.plugin.ApplicationMetadata;
+import it.fulminazzo.blocksmith.application.plugin.JavaClass;
+import it.fulminazzo.blocksmith.application.plugin.PluginGenerator;
+import it.fulminazzo.blocksmith.application.plugin.PluginMetadata;
 import it.fulminazzo.blocksmith.config.ConfigurationFormat;
 import org.jetbrains.annotations.NotNull;
 

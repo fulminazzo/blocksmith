@@ -1,7 +1,7 @@
-package it.fulminazzo.blocksmith.application.bungee;
+package it.fulminazzo.blocksmith.application.plugin.bungee;
 
-import it.fulminazzo.blocksmith.application.ApplicationMetadata;
-import it.fulminazzo.blocksmith.application.PluginMetadata;
+import it.fulminazzo.blocksmith.application.plugin.ApplicationMetadata;
+import it.fulminazzo.blocksmith.application.plugin.PluginMetadata;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;

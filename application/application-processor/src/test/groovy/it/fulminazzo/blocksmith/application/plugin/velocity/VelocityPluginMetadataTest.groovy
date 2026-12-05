@@ -1,7 +1,7 @@
-package it.fulminazzo.blocksmith.application.velocity
+package it.fulminazzo.blocksmith.application.plugin.velocity
 
-import it.fulminazzo.blocksmith.application.ApplicationMetadata
-import it.fulminazzo.blocksmith.application.JavaClass
+import it.fulminazzo.blocksmith.application.plugin.ApplicationMetadata
+import it.fulminazzo.blocksmith.application.plugin.JavaClass
 import spock.lang.Specification
 
 class VelocityPluginMetadataTest extends Specification {
@@ -26,17 +26,19 @@ class VelocityPluginMetadataTest extends Specification {
         )
 
         then:
-        metadata.id == 'testplugin'
-        metadata.name == 'TestPlugin'
-        metadata.main == 'it.example.GeneratedPlugin'
-        metadata.version == '1.2.3'
-        metadata.description == 'A test plugin'
-        metadata.authors == ['First Author', 'Second Author'].toSet()
-        metadata.url == 'https://example.com'
-        metadata.dependencies.collectEntries { [(it.name) : it.optional] } == [
-                RequiredDependency : false,
-                OptionalDependency : true
-        ]
+        with(metadata) {
+            id == 'testplugin'
+            name == 'TestPlugin'
+            main == 'it.example.GeneratedPlugin'
+            version == '1.2.3'
+            description == 'A test plugin'
+            authors == ['First Author', 'Second Author'].toSet()
+            url == 'https://example.com'
+            dependencies.collectEntries { [(it.name) : it.optional] } == [
+                    RequiredDependency : false,
+                    OptionalDependency : true
+            ]
+        }
     }
 
 }

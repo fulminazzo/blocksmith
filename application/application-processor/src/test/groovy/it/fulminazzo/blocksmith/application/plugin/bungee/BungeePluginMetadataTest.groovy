@@ -1,7 +1,7 @@
-package it.fulminazzo.blocksmith.application.bungee
+package it.fulminazzo.blocksmith.application.plugin.bungee
 
-import it.fulminazzo.blocksmith.application.ApplicationMetadata
-import it.fulminazzo.blocksmith.application.JavaClass
+import it.fulminazzo.blocksmith.application.plugin.ApplicationMetadata
+import it.fulminazzo.blocksmith.application.plugin.JavaClass
 import spock.lang.Specification
 
 class BungeePluginMetadataTest extends Specification {
@@ -26,13 +26,15 @@ class BungeePluginMetadataTest extends Specification {
         )
 
         then:
-        metadata.name == 'TestPlugin'
-        metadata.version == '1.2.3'
-        metadata.main == 'it.example.GeneratedPlugin'
-        metadata.description == 'A test plugin'
-        metadata.author == applicationMetadata.authors.iterator().next()
-        metadata.depends == ['RequiredDependency'].toSet()
-        metadata.softdepends == ['OptionalDependency'].toSet()
+        with(metadata) {
+            name == 'TestPlugin'
+            version == '1.2.3'
+            main == 'it.example.GeneratedPlugin'
+            description == 'A test plugin'
+            author == applicationMetadata.authors.iterator().next()
+            depends == ['RequiredDependency'].toSet()
+            softdepends == ['OptionalDependency'].toSet()
+        }
     }
 
 }

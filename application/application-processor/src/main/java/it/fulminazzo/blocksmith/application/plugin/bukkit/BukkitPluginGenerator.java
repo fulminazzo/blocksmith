@@ -1,9 +1,9 @@
-package it.fulminazzo.blocksmith.application.bukkit;
+package it.fulminazzo.blocksmith.application.plugin.bukkit;
 
-import it.fulminazzo.blocksmith.application.ApplicationMetadata;
-import it.fulminazzo.blocksmith.application.JavaClass;
-import it.fulminazzo.blocksmith.application.PluginGenerator;
-import it.fulminazzo.blocksmith.application.PluginMetadata;
+import it.fulminazzo.blocksmith.application.plugin.ApplicationMetadata;
+import it.fulminazzo.blocksmith.application.plugin.JavaClass;
+import it.fulminazzo.blocksmith.application.plugin.PluginGenerator;
+import it.fulminazzo.blocksmith.application.plugin.PluginMetadata;
 import it.fulminazzo.blocksmith.config.ConfigurationFormat;
 import org.jetbrains.annotations.NotNull;
 
@@ -26,7 +26,7 @@ public final class BukkitPluginGenerator extends PluginGenerator {
      * @param filer               the filer to handle resource operations with
      * @param foliaSupported      whether the plugin supports Folia
      */
-    BukkitPluginGenerator(
+    public BukkitPluginGenerator(
             final @NotNull ApplicationMetadata applicationMetadata,
             final @NotNull Element originatingElement,
             final @NotNull Filer filer,

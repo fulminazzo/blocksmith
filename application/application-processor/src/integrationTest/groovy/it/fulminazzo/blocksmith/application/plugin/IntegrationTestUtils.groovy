@@ -1,5 +1,4 @@
-package it.fulminazzo.blocksmith.application
-
+package it.fulminazzo.blocksmith.application.plugin
 
 import javax.annotation.processing.AbstractProcessor
 import javax.annotation.processing.RoundEnvironment
@@ -17,13 +16,13 @@ class IntegrationTestUtils {
 
     /**
      * Creates a new Java compilation task with the given parameters,
-     * to simulate the partial functioning of a {@link PluginGenerator}
+     * to simulate the partial functioning of a {@link it.fulminazzo.blocksmith.application.plugin.PluginGenerator}
      * called by an annotation processor.
      *
      * @param generatedSources the directory where the generated sources will be placed
      * @param descriptorFile the descriptor file (used as marker to stop the compilation task)
      * @param applicationClass the main class of the application
-     * @param createPluginGenerator a function that creates a {@link PluginGenerator}.
+     * @param createPluginGenerator a function that creates a {@link it.fulminazzo.blocksmith.application.plugin.PluginGenerator}.
      *                              It takes as input the requesting element and filer
      * @return {@code true} if compilation was successful
      */
@@ -34,8 +33,9 @@ class IntegrationTestUtils {
             final Closure<PluginGenerator> createPluginGenerator
     ) {
         def compiler = ToolProvider.systemJavaCompiler
+        def fileManager = compiler.getStandardFileManager(null, null, null)
 
-        try (def fileManager = compiler.getStandardFileManager(null, null, null)) {
+        try {
             fileManager.setLocation(StandardLocation.SOURCE_OUTPUT, [generatedSources])
             fileManager.setLocation(StandardLocation.CLASS_OUTPUT, [generatedSources])
 
@@ -48,7 +48,7 @@ class IntegrationTestUtils {
                     [source(applicationClass)]
             )
 
-            task.processors = [new AbstractProcessor() {
+            def processor = new AbstractProcessor() {
 
                 @Override
                 Set<String> getSupportedAnnotationTypes() {
@@ -67,21 +67,33 @@ class IntegrationTestUtils {
                     createPluginGenerator(element, processingEnv.filer).generateFiles()
                     return false
                 }
-            }]
+
+            }
+            task.processors = [processor]
 
             return task.call()
+        } finally {
+            fileManager.close()
         }
     }
 
     static JavaFileObject source(final JavaClass applicationClass) {
-        return new SimpleJavaFileObject(URI.create("string:///${applicationClass}.java"), JavaFileObject.Kind.SOURCE) {
+        return new SourceFileObject(applicationClass)
+    }
 
-            @Override
-            CharSequence getCharContent(final boolean ignore) {
-                return "class ${applicationClass.className} {}"
-            }
+    private static class SourceFileObject extends SimpleJavaFileObject {
+        private final String content
 
+        SourceFileObject(final JavaClass applicationClass) {
+            super(URI.create("string:///${applicationClass}.java"), Kind.SOURCE)
+            this.content = "class ${applicationClass.className} {}"
         }
+
+        @Override
+        CharSequence getCharContent(final boolean ignoreEncodingErrors) {
+            return content
+        }
+
     }
 
 }

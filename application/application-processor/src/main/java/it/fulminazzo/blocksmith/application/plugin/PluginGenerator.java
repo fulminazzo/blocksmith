@@ -1,5 +1,8 @@
-package it.fulminazzo.blocksmith.application;
+package it.fulminazzo.blocksmith.application.plugin;
 
+import it.fulminazzo.blocksmith.application.Application;
+import it.fulminazzo.blocksmith.application.BlocksmithApplication;
+import it.fulminazzo.blocksmith.application.DelegateApplication;
 import it.fulminazzo.blocksmith.config.ConfigurationAdapter;
 import it.fulminazzo.blocksmith.config.ConfigurationFormat;
 import org.jetbrains.annotations.NotNull;
@@ -134,22 +137,22 @@ public abstract class PluginGenerator {
         JavaFileObject file = filer.createSourceFile(pluginClass.toString(), originatingElement);
         try (Writer writer = file.openWriter()) {
             writer.write(String.format(
-                    "package %1$s;\n"
-                            + "\n"
-                            + "import %3$s;\n"
-                            + "import %5$s;\n"
-                            + "import %7$s;\n"
-                            + "import %9$s;\n"
-                            + "\n"
-                            + "public final class %2$s extends %4$s {\n"
-                            + "\n"
-                            + "\tpublic %2$s() {\n"
-                            + "\t\tsuper(new %6$s());\n"
-                            + "\t\t%8$s application = (%8$s) super.getApplication();\n"
-                            + "\t\tapplication.setDelegate(%10$s);\n"
-                            + "\t}\n"
-                            + "\n"
-                            + "}\n",
+                    "package %1$s;%n"
+                            + "%n"
+                            + "import %3$s;%n"
+                            + "import %5$s;%n"
+                            + "import %7$s;%n"
+                            + "import %9$s;%n"
+                            + "%n"
+                            + "public final class %2$s extends %4$s {%n"
+                            + "%n"
+                            + "\tpublic %2$s() {%n"
+                            + "\t\tsuper(new %6$s());%n"
+                            + "\t\t%8$s application = (%8$s) super.getApplication();%n"
+                            + "\t\tapplication.setDelegate(%10$s);%n"
+                            + "\t}%n"
+                            + "%n"
+                            + "}%n",
                     pluginClass.getPackagePath(),
                     pluginClass.getClassName(),
                     platformBlocksmithApplication,

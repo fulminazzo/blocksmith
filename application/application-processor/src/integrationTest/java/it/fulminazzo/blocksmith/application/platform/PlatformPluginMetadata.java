@@ -1,6 +1,6 @@
 package it.fulminazzo.blocksmith.application.platform;
 
-import it.fulminazzo.blocksmith.application.PluginMetadata;
+import it.fulminazzo.blocksmith.application.plugin.PluginMetadata;
 import org.jetbrains.annotations.NotNull;
 
 /**

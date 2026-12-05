@@ -1,4 +1,4 @@
-package it.fulminazzo.blocksmith.application
+package it.fulminazzo.blocksmith.application.plugin
 
 import groovy.util.logging.Slf4j
 import it.fulminazzo.blocksmith.application.platform.PlatformPluginGenerator
@@ -20,8 +20,8 @@ class PluginGeneratorIntegrationTest extends Specification {
                 .authors(['Fulminazzo'].toSet())
                 .website('https://fulminazzo.it')
                 .mainClass(JavaClass.fromString(FulminazzoApplication.name))
-                .dependencies(new HashSet<>())
-                .optionalDependencies(new HashSet<>())
+                .dependencies([] as Set)
+                .optionalDependencies([] as Set)
                 .build()
         def expectedClassName = 'it.fulminazzo.blocksmith.plugingenerator.PlatformFulminazzoApplication'
 

@@ -1,4 +1,4 @@
-package it.fulminazzo.blocksmith.application
+package it.fulminazzo.blocksmith.application.plugin
 
 import spock.lang.Specification
 

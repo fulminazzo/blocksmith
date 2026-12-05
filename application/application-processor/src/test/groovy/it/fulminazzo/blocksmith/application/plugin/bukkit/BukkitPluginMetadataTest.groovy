@@ -1,7 +1,7 @@
-package it.fulminazzo.blocksmith.application.bukkit
+package it.fulminazzo.blocksmith.application.plugin.bukkit
 
-import it.fulminazzo.blocksmith.application.ApplicationMetadata
-import it.fulminazzo.blocksmith.application.JavaClass
+import it.fulminazzo.blocksmith.application.plugin.ApplicationMetadata
+import it.fulminazzo.blocksmith.application.plugin.JavaClass
 import spock.lang.Specification
 
 class BukkitPluginMetadataTest extends Specification {
@@ -27,16 +27,18 @@ class BukkitPluginMetadataTest extends Specification {
         )
 
         then:
-        metadata.name == 'TestPlugin'
-        metadata.version == '1.2.3'
-        metadata.main == 'it.example.GeneratedPlugin'
-        metadata.description == 'A test plugin'
-        metadata.authors == ['First Author', 'Second Author'].toSet()
-        metadata.website == 'https://example.com'
-        metadata.depend == ['RequiredDependency'].toSet()
-        metadata.softdepend == ['OptionalDependency'].toSet()
-        metadata.apiVersion == '1.13'
-        metadata.foliaSupported
+        with(metadata) {
+            name == 'TestPlugin'
+            version == '1.2.3'
+            main == 'it.example.GeneratedPlugin'
+            description == 'A test plugin'
+            authors == ['First Author', 'Second Author'].toSet()
+            website == 'https://example.com'
+            depend == ['RequiredDependency'].toSet()
+            softdepend == ['OptionalDependency'].toSet()
+            apiVersion == '1.13'
+            foliaSupported
+        }
     }
 
 }

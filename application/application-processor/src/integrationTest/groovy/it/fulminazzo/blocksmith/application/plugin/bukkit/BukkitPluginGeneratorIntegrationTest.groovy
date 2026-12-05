@@ -1,16 +1,16 @@
-package it.fulminazzo.blocksmith.application.bungee
+package it.fulminazzo.blocksmith.application.plugin.bukkit
 
 import groovy.util.logging.Slf4j
-import it.fulminazzo.blocksmith.application.ApplicationMetadata
-import it.fulminazzo.blocksmith.application.IntegrationTestUtils
-import it.fulminazzo.blocksmith.application.JavaClass
+import it.fulminazzo.blocksmith.application.plugin.ApplicationMetadata
+import it.fulminazzo.blocksmith.application.plugin.IntegrationTestUtils
+import it.fulminazzo.blocksmith.application.plugin.JavaClass
 import it.fulminazzo.blocksmith.config.ConfigurationAdapter
 import it.fulminazzo.blocksmith.config.ConfigurationFormat
 import it.fulminazzo.blocksmith.plugingenerator.FulminazzoApplication
 import spock.lang.Specification
 
 @Slf4j
-class BungeePluginGeneratorIntegrationTest extends Specification {
+class BukkitPluginGeneratorIntegrationTest extends Specification {
 
     def 'test that generator correctly creates descriptor and main class files'() {
         given:
@@ -21,18 +21,18 @@ class BungeePluginGeneratorIntegrationTest extends Specification {
                 .authors(['Fulminazzo'].toSet())
                 .website('https://fulminazzo.it')
                 .mainClass(JavaClass.fromString(FulminazzoApplication.name))
-                .dependencies(['DeluxeChat'].toSet())
+                .dependencies(['Essentials'].toSet())
                 .optionalDependencies(['ViaVersion'].toSet())
                 .build()
-        def expectedClassName = 'it.fulminazzo.blocksmith.plugingenerator.BungeeFulminazzoApplication'
+        def expectedClassName = 'it.fulminazzo.blocksmith.plugingenerator.BukkitFulminazzoApplication'
 
         and:
-        def generatedSources = new File('build/resources/integrationTest/generated/bungee-plugin-generator')
+        def generatedSources = new File('build/resources/integrationTest/generated/bukkit-plugin-generator')
         if (generatedSources.exists()) generatedSources.deleteDir()
         generatedSources.mkdirs()
 
         and:
-        def descriptorFile = new File(generatedSources, 'bungee.yml')
+        def descriptorFile = new File(generatedSources, 'plugin.yml')
         def classFile = new File(generatedSources, "${expectedClassName.replace('.', File.separator)}.java")
 
         expect:
@@ -41,7 +41,7 @@ class BungeePluginGeneratorIntegrationTest extends Specification {
                 descriptorFile,
                 JavaClass.fromString(FulminazzoApplication.name)
         ) { e, f ->
-            return new BungeePluginGenerator(applicationMetadata, e, f)
+            return new BukkitPluginGenerator(applicationMetadata, e, f, true)
         }
 
         and:
@@ -53,9 +53,11 @@ class BungeePluginGeneratorIntegrationTest extends Specification {
         pluginMetadata['version'] == applicationMetadata.version
         pluginMetadata['description'] == applicationMetadata.description
         pluginMetadata['main'] == expectedClassName
-        pluginMetadata['author'] == applicationMetadata.authors[0]
-        pluginMetadata['depends'] == applicationMetadata.dependencies.toList()
-        pluginMetadata['softdepends'] == applicationMetadata.optionalDependencies.toList()
+        pluginMetadata['authors'] == applicationMetadata.authors.toList()
+        pluginMetadata['website'] == applicationMetadata.website
+        pluginMetadata['depend'] == applicationMetadata.dependencies.toList()
+        pluginMetadata['softdepend'] == applicationMetadata.optionalDependencies.toList()
+        pluginMetadata['foliaSupported'] == true
 
         and:
         classFile.exists()
