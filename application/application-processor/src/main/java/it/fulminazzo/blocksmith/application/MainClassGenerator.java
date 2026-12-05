@@ -48,7 +48,13 @@ final class MainClassGenerator {
         methodsToOverride.forEach(m -> imports.addAll(m.getImportPaths()));
 
         final JavaClass mainClassImpl = mainClass.impl();
-        JavaFileObject file = filer.createSourceFile(mainClassImpl.toString(), originatingElement);
+        JavaFileObject file;
+        try {
+            file = filer.createSourceFile(mainClassImpl.toString(), originatingElement);
+        } catch (IOException e) {
+            // Already created or user-provided, skip
+            return;
+        }
         try (Writer writer = file.openWriter()) {
             writer.write("package " + mainClassImpl.getPackagePath() + ";\n\n");
             for (String importPath : imports) {

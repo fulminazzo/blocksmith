@@ -1,6 +1,6 @@
 package it.fulminazzo.blocksmith.application
 
-import it.fulminazzo.blocksmith.application.plugin.ApplicationMetadata
+import it.fulminazzo.blocksmith.application.plugin.JavaClass
 import spock.lang.Specification
 
 import javax.annotation.processing.Filer
@@ -10,13 +10,20 @@ class MainClassGeneratorTest extends Specification {
 
     def 'test that extractMethodsToOverride excludes methods already implemented by the main class'() {
         given:
-        def implementedMethod = Mock(ExecutableElement)
-        implementedMethod.kind >> ElementKind.METHOD
-        implementedMethod.simpleName >> new TestName('getName')
-        implementedMethod.parameters >> []
         def mainClassElement = Mock(TypeElement)
-        mainClassElement.enclosedElements >> [implementedMethod]
-        def generator = new MainClassGenerator(Mock(ApplicationMetadata), Mock(Element), Mock(Filer))
+        mainClassElement.enclosedElements >> [
+                Mock(ExecutableElement) {
+                    it.kind >> ElementKind.METHOD
+                    it.simpleName >> new TestName('getName')
+                    it.parameters >> []
+                },
+                Mock(ExecutableElement) {
+                    it.kind >> ElementKind.METHOD
+                    it.simpleName >> new TestName('getLogger')
+                    it.parameters >> [Mock(VariableElement)]
+                }
+        ]
+        def generator = new MainClassGenerator(JavaClass.fromString(getClass().name), Mock(Element), Mock(Filer))
 
         when:
         def methodsToOverride = generator.extractMethodsToOverride(mainClassElement)
@@ -105,6 +112,7 @@ class MainClassGeneratorTest extends Specification {
     }
 
     private interface Methods {
+
         void withNoReturn()
 
         String withParameter(final String value)
@@ -122,27 +130,27 @@ class MainClassGeneratorTest extends Specification {
 
         @Override
         int length() {
-            value.length()
+            return value.length()
         }
 
         @Override
         char charAt(final int index) {
-            value.charAt(index)
+            return value.charAt(index)
         }
 
         @Override
         CharSequence subSequence(final int start, final int end) {
-            value.subSequence(start, end)
+            return value.subSequence(start, end)
         }
 
         @Override
         boolean contentEquals(final CharSequence cs) {
-            value.contentEquals(cs)
+            return value.contentEquals(cs)
         }
 
         @Override
         String toString() {
-            value
+            return value
         }
 
     }

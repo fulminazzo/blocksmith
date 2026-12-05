@@ -23,7 +23,6 @@ class IntegrationTestUtils {
      * called by an annotation processor.
      *
      * @param generatedSources the directory where the generated sources will be placed
-     * @param descriptorFile the descriptor file (used as marker to stop the compilation task)
      * @param applicationClass the main class of the application
      * @param createPluginGenerator a function that creates a {@link it.fulminazzo.blocksmith.application.plugin.PluginGenerator}.
      *                              It takes as input the requesting element and filer
@@ -31,12 +30,10 @@ class IntegrationTestUtils {
      */
     static boolean callPluginGeneratorCompileTask(
             final File generatedSources,
-            final File descriptorFile,
             final JavaClass applicationClass,
             final Closure<PluginGenerator> createPluginGenerator
     ) {
         return callCompileTask(generatedSources, applicationClass) { e, p ->
-            if (descriptorFile.exists()) return false
             createPluginGenerator(e, p.filer).generateFiles()
             return true
         }

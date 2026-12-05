@@ -15,6 +15,7 @@ import java.io.Writer;
 import java.nio.file.Paths;
 import java.util.Locale;
 import javax.annotation.processing.Filer;
+import javax.annotation.processing.FilerException;
 import javax.lang.model.element.Element;
 import javax.tools.FileObject;
 import javax.tools.JavaFileObject;
@@ -134,7 +135,13 @@ public abstract class PluginGenerator {
         final JavaClass pluginClass = getPlatformMainClass();
         final JavaClass mainClass = applicationMetadata.getMainClass().impl();
 
-        JavaFileObject file = filer.createSourceFile(pluginClass.toString(), originatingElement);
+        JavaFileObject file;
+        try {
+            file = filer.createSourceFile(pluginClass.toString(), originatingElement);
+        } catch (FilerException e) {
+            // Already created or user-provided, skip
+            return;
+        }
         try (Writer writer = file.openWriter()) {
             writer.write(String.format(
                     "package %1$s;%n"
@@ -180,13 +187,17 @@ public abstract class PluginGenerator {
                 logger,
                 fileFormat
         );
-        FileObject resource = filer.createResource(
-                StandardLocation.CLASS_OUTPUT,
-                "",
-                descriptorFileName() + "." + fileFormat.getFileExtension()
-        );
-        File file = Paths.get(resource.toUri()).toFile();
-        adapter.store(file, pluginMetadata);
+        try {
+            FileObject resource = filer.createResource(
+                    StandardLocation.CLASS_OUTPUT,
+                    "",
+                    descriptorFileName() + "." + fileFormat.getFileExtension()
+            );
+            File file = Paths.get(resource.toUri()).toFile();
+            adapter.store(file, pluginMetadata);
+        } catch (FilerException e) {
+            // Already created or user-provided, skip
+        }
     }
 
     /**

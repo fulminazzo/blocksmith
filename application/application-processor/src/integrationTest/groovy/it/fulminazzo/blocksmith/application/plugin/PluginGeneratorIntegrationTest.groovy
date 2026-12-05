@@ -14,13 +14,14 @@ class PluginGeneratorIntegrationTest extends Specification {
 
     def 'test that generator correctly creates descriptor and main class files'() {
         given:
+        def mainClass = JavaClass.fromString(FulminazzoApplication.name)
         def applicationMetadata = ApplicationMetadata.builder()
                 .name('FulminazzoPlugin')
                 .version('1.0')
                 .description('A Fulminazzo plugin')
                 .authors(['Fulminazzo'].toSet())
                 .website('https://fulminazzo.it')
-                .mainClass(JavaClass.fromString(FulminazzoApplication.name))
+                .mainClass(mainClass)
                 .dependencies([] as Set)
                 .optionalDependencies([] as Set)
                 .build()
@@ -36,11 +37,7 @@ class PluginGeneratorIntegrationTest extends Specification {
         def classFile = new File(generatedSources, "${expectedClassName.replace('.', File.separator)}.java")
 
         expect:
-        IntegrationTestUtils.callPluginGeneratorCompileTask(
-                generatedSources,
-                descriptorFile,
-                JavaClass.fromString(FulminazzoApplication.name)
-        ) { e, f ->
+        IntegrationTestUtils.callPluginGeneratorCompileTask(generatedSources, mainClass) { e, f ->
             return new PlatformPluginGenerator(applicationMetadata, e, f)
         }
 

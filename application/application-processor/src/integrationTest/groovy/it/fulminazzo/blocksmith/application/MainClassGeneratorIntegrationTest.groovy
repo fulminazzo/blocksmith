@@ -1,6 +1,5 @@
 package it.fulminazzo.blocksmith.application
 
-
 import it.fulminazzo.blocksmith.application.plugin.JavaClass
 import it.fulminazzo.blocksmith.plugingenerator.FulminazzoApplication
 import spock.lang.Specification
@@ -25,7 +24,6 @@ class MainClassGeneratorIntegrationTest extends Specification {
                 generatedSources,
                 mainClass
         ) { e, p ->
-            if (classFile.exists()) return false
             new MainClassGenerator(mainClass, e, p.filer).generateMainClass(e)
             return true
         }
