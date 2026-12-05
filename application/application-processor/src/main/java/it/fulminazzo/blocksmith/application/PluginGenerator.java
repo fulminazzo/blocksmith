@@ -8,28 +8,41 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.Writer;
 import java.nio.file.Paths;
+import java.util.Locale;
 import javax.annotation.processing.Filer;
+import javax.lang.model.element.Element;
 import javax.tools.FileObject;
+import javax.tools.JavaFileObject;
 import javax.tools.StandardLocation;
 
+/**
+ * Generates the plugin descriptor file and the required main class for the implementing platform.
+ */
 public abstract class PluginGenerator {
     private final @NotNull Logger logger = LoggerFactory.getLogger(getClass());
 
+    private final @NotNull ApplicationMetadata applicationMetadata;
     private final @NotNull PluginMetadata pluginMetadata;
+    private final @NotNull Element originatingElement;
     private final @NotNull Filer filer;
 
     /**
      * Instantiates a new Plugin generator.
      *
      * @param applicationMetadata the application metadata
+     * @param originatingElement  the element that originated this generation
      * @param filer               the filer to handle resource operations with
      */
     protected PluginGenerator(
             final @NotNull ApplicationMetadata applicationMetadata,
+            final @NotNull Element originatingElement,
             final @NotNull Filer filer
     ) {
-        this.pluginMetadata = applicationToPluginMetadata(applicationMetadata);
+        this.applicationMetadata = applicationMetadata;
+        this.pluginMetadata = applicationToPluginMetadata(applicationMetadata, getPlatformMainClass());
+        this.originatingElement = originatingElement;
         this.filer = filer;
     }
 
@@ -37,10 +50,12 @@ public abstract class PluginGenerator {
      * Converts the given application metadata to plugin metadata.
      *
      * @param applicationMetadata the application metadata
+     * @param mainClass           the main class
      * @return the plugin metadata
      */
     protected abstract @NotNull PluginMetadata applicationToPluginMetadata(
-            final @NotNull ApplicationMetadata applicationMetadata
+            final @NotNull ApplicationMetadata applicationMetadata,
+            final @NotNull JavaClass mainClass
     );
 
     /**
@@ -60,6 +75,71 @@ public abstract class PluginGenerator {
     protected abstract @NotNull ConfigurationFormat descriptorFileFormat();
 
     /**
+     * Returns the name of this generator.
+     * <br>
+     * This is supposed to be the same name as the platform it targets,
+     * as well as the prefix used by the corresponding
+     * {@code BlocksmithApplication} implementation.
+     *
+     * @return the name of the generator
+     */
+    protected abstract @NotNull String getName();
+
+    /**
+     * Generates the plugin required files.
+     *
+     * @throws IOException in case any I/O error occurs
+     */
+    public void generateFiles() throws IOException {
+        writeDescriptorFile();
+        writePlatformMainClass();
+    }
+
+    /**
+     * Creates the main class for the platform that will be targeted by the plugin descriptor file.
+     *
+     * @throws IOException in case any I/O error occurs
+     */
+    void writePlatformMainClass() throws IOException {
+        final JavaClass delegateApplication = JavaClass.fromString(DelegateApplication.class.getName());
+        final JavaClass platformBlocksmithApplication = getPlatformBlocksmithApplicationClass();
+        final JavaClass platformApplication = getPlatformApplicationClass();
+        final JavaClass pluginClass = getPlatformMainClass();
+        final JavaClass mainClass = applicationMetadata.getMainClass().impl();
+
+        JavaFileObject file = filer.createClassFile(pluginClass.toString(), originatingElement);
+        try (Writer writer = file.openWriter()) {
+            writer.write(String.format(
+                    "package %1$s\n"
+                            + "import %3$s\n"
+                            + "import %5$s\n"
+                            + "import %7$s\n"
+                            + "import %9$s\n"
+                            + "\n"
+                            + "public final class %2$s extends %4$s {\n"
+                            + "\n"
+                            + "\tpublic %2$s() {\n"
+                            + "\t\tsuper(new %6$s());\n"
+                            + "\t\t%8$s application = (%8$s) super.getApplication();\n"
+                            + "\t\tapplication.setDelegate(new %10$s(this));"
+                            + "\t}\n"
+                            + "\n"
+                            + "}\n",
+                    pluginClass.getPackagePath(),
+                    pluginClass.getClassName(),
+                    platformBlocksmithApplication,
+                    platformBlocksmithApplication.getClassName(),
+                    mainClass,
+                    mainClass.getClassName(),
+                    delegateApplication,
+                    delegateApplication.getClassName(),
+                    platformApplication,
+                    platformApplication.getClassName()
+            ));
+        }
+    }
+
+    /**
      * Creates a new descriptor file in the given filer.
      *
      * @throws IOException in case any I/O error occurs
@@ -77,6 +157,38 @@ public abstract class PluginGenerator {
         );
         File file = Paths.get(resource.toUri()).toFile();
         adapter.store(file, pluginMetadata);
+    }
+
+    /**
+     * Gets the main class of the final plugin.
+     * <br>
+     * This is different from the actual application main class,
+     * as it is targeted by the plugin descriptor file for the startup and shutdown logics.
+     *
+     * @return the main class
+     */
+    @NotNull JavaClass getPlatformMainClass() {
+        JavaClass mainClass = applicationMetadata.getMainClass();
+        return new JavaClass(
+                mainClass.getPackagePath(),
+                getName() + mainClass.getClassName()
+        );
+    }
+
+    private @NotNull JavaClass getPlatformApplicationClass() {
+        JavaClass baseClass = JavaClass.fromString(Application.class.getName());
+        return new JavaClass(
+                baseClass.getPackagePath() + "." + getName().toLowerCase(Locale.ROOT),
+                getName() + baseClass.getClassName()
+        );
+    }
+
+    private @NotNull JavaClass getPlatformBlocksmithApplicationClass() {
+        JavaClass baseClass = JavaClass.fromString(BlocksmithApplication.class.getName());
+        return new JavaClass(
+                baseClass.getPackagePath() + "." + getName().toLowerCase(Locale.ROOT),
+                getName() + baseClass.getClassName()
+        );
     }
 
 }

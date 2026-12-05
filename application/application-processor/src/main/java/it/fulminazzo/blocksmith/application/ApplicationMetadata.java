@@ -22,7 +22,7 @@ public class ApplicationMetadata {
 
     @NotNull Set<String> authors;
 
-    @NotNull String mainClass;
+    @NotNull JavaClass mainClass;
 
     @Nullable String website;
 
