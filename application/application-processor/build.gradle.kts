@@ -3,6 +3,8 @@ dependencies {
     api(rootProject.projects.configStarter.configStarterJson)
     api(rootProject.projects.configStarter.configStarterYaml)
 
+    api(libs.slf4j)
+
     integrationTestImplementation(libs.bukkit)
     integrationTestImplementation(rootProject.projects.application.applicationBukkit)
     integrationTestImplementation(libs.bungeecord)

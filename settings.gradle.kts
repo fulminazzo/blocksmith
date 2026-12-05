@@ -67,3 +67,6 @@ include(
     "config-starter:config-starter-testing",
     "config-starter:config-starter-generator"
 )
+
+// demo
+include("demo")
