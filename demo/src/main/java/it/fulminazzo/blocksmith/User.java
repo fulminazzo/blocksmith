@@ -3,7 +3,11 @@ package it.fulminazzo.blocksmith;
 import it.fulminazzo.blocksmith.validation.annotation.Alphabetical;
 import it.fulminazzo.blocksmith.validation.annotation.NonNull;
 import it.fulminazzo.blocksmith.validation.annotation.Range;
-import lombok.Value;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
@@ -11,7 +15,10 @@ import java.util.UUID;
 /**
  * Represents a user entity.
  */
-@Value
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class User {
 
     @NonNull(exceptionMessage = "User 'id' cannot be null")
