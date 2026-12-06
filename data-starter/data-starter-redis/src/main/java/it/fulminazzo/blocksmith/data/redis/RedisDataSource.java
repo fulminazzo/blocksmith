@@ -74,6 +74,11 @@ public final class RedisDataSource implements CacheRepositoryDataSource<RedisRep
 
     private final @NotNull Mapper mapper;
 
+    static {
+        final String iouringProperty = "io.lettuce.core.iouring";
+        if (System.getProperty(iouringProperty) == null) System.setProperty(iouringProperty, "false");
+    }
+
     /**
      * Instantiates a new Redis data source.
      *
