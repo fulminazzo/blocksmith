@@ -10,7 +10,6 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
@@ -36,9 +35,9 @@ final class PropertiesConfigurationAdapter implements BaseConfigurationAdapter {
 
     @Override
     public @NotNull Map<@NotNull String, @NotNull List<@NotNull String>> loadComments(
-            final @NotNull InputStream stream
+            final @NotNull Reader reader
     ) throws IOException {
-        return toCommentedMap(stream);
+        return toCommentedMap(reader);
     }
 
     @Override
@@ -52,8 +51,8 @@ final class PropertiesConfigurationAdapter implements BaseConfigurationAdapter {
     }
 
     @Override
-    public <T> @NotNull T load(final @NotNull InputStream stream, final @NotNull Class<T> type) throws IOException {
-        return delegate.load(stream, type);
+    public <T> @NotNull T load(final @NotNull Reader reader, final @NotNull Class<T> type) throws IOException {
+        return delegate.load(reader, type);
     }
 
     @Override
@@ -67,19 +66,16 @@ final class PropertiesConfigurationAdapter implements BaseConfigurationAdapter {
     }
 
     @Override
-    public <T> void store(final @NotNull OutputStream stream, final @NotNull T configuration) throws IOException {
-        delegate.store(stream, configuration);
+    public <T> void store(final @NotNull Writer writer, final @NotNull T configuration) throws IOException {
+        delegate.store(writer, configuration);
     }
 
     private static @NotNull Map<String, List<String>> toCommentedMap(
-            final @NotNull InputStream inputStream
+            final @NotNull Reader inputReader
     ) throws IOException {
         final Map<String, List<String>> keysComments = new HashMap<>();
         List<String> currentComment = new ArrayList<>();
-        try (
-                InputStreamReader streamReader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
-                BufferedReader reader = new BufferedReader(streamReader)
-        ) {
+        try (BufferedReader reader = new BufferedReader(inputReader)) {
             String line;
             while ((line = reader.readLine()) != null) {
                 String identifier = getCommentIdentifier(line);

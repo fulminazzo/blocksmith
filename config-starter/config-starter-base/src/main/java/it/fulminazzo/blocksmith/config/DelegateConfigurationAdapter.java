@@ -9,8 +9,8 @@ import org.slf4j.Logger;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.Reader;
+import java.io.Writer;
 import java.util.List;
 import java.util.Map;
 
@@ -40,9 +40,9 @@ final class DelegateConfigurationAdapter implements ConfigurationAdapter {
 
     @Override
     public @NotNull Map<@NotNull String, @NotNull List<@NotNull String>> loadComments(
-            final @NotNull InputStream stream
+            final @NotNull Reader reader
     ) throws IOException {
-        return getDelegate().loadComments(stream);
+        return getDelegate().loadComments(reader);
     }
 
     @Override
@@ -51,8 +51,8 @@ final class DelegateConfigurationAdapter implements ConfigurationAdapter {
     }
 
     @Override
-    public <T> @NotNull T load(final @NotNull InputStream stream, final @NotNull Class<T> type) throws IOException {
-        return getDelegate().load(stream, type);
+    public <T> @NotNull T load(final @NotNull Reader reader, final @NotNull Class<T> type) throws IOException {
+        return getDelegate().load(reader, type);
     }
 
     @Override
@@ -80,8 +80,8 @@ final class DelegateConfigurationAdapter implements ConfigurationAdapter {
     }
 
     @Override
-    public <T> void store(final @NotNull OutputStream stream, final @NotNull T configuration) throws IOException {
-        getDelegate().store(stream, configuration);
+    public <T> void store(final @NotNull Writer writer, final @NotNull T configuration) throws IOException {
+        getDelegate().store(writer, configuration);
     }
 
     @Override

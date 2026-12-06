@@ -68,9 +68,9 @@ final class TomlConfigurationAdapter implements BaseConfigurationAdapter {
 
     @Override
     public @NotNull Map<@NotNull String, @NotNull List<@NotNull String>> loadComments(
-            final @NotNull InputStream stream
+            final @NotNull Reader reader
     ) {
-        CommentedConfig config = parser.parse(stream);
+        CommentedConfig config = parser.parse(reader);
         return toCommentedMap(config.getComments());
     }
 
@@ -93,9 +93,9 @@ final class TomlConfigurationAdapter implements BaseConfigurationAdapter {
     }
 
     @Override
-    public <T> @NotNull T load(final @NotNull InputStream stream, final @NotNull Class<T> type) throws IOException {
+    public <T> @NotNull T load(final @NotNull Reader reader, final @NotNull Class<T> type) throws IOException {
         return ConfigUtils.checkMap(
-                delegate.load(stream, type),
+                delegate.load(reader, type),
                 TOML_NAMING_CONVENTION,
                 ConfigUtils.JAVA_NAMING_CONVENTION
         );
@@ -118,11 +118,9 @@ final class TomlConfigurationAdapter implements BaseConfigurationAdapter {
     }
 
     @Override
-    public <T> void store(final @NotNull OutputStream stream, final @NotNull T configuration) throws IOException {
-        try (OutputStreamWriter objectWriter = new OutputStreamWriter(stream, StandardCharsets.UTF_8)) {
-            Config config = toNightConfig(configuration);
-            writer.write(config, objectWriter);
-        }
+    public <T> void store(final @NotNull Writer writer, final @NotNull T configuration) {
+        Config config = toNightConfig(configuration);
+        this.writer.write(config, writer);
     }
 
     /**
