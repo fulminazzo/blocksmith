@@ -72,9 +72,9 @@ public final class ExtensionAnnotationRegistry {
             = new ConcurrentHashMap<>();
 
     static {
-        //TODO: must use class loader
         for (ComponentHookRegister register : ServiceLoader.load(
-                ComponentHookRegister.class, ExtensionAnnotationRegistry.class.getClassLoader()
+                ComponentHookRegister.class,
+                ExtensionAnnotationRegistry.class.getClassLoader()
         )) {
             register(register.getAnnotationType(), register.onStartup(), register.onShutdown());
         }
