@@ -66,7 +66,7 @@ class AllChannelHookRegisterTest extends Specification {
         register.onStartup().execute(context, component)
 
         then:
-        1 * component.set({ expectedMessageChannelType.isAssignableFrom(it.class) })
+        1 * component.set { expectedMessageChannelType.isAssignableFrom(it.class) }
 
         where:
         messageBrokerType     || expectedMessageChannelType
