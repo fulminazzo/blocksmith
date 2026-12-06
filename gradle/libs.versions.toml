@@ -97,6 +97,10 @@ night-config-toml = { module = "com.electronwill.night-config:toml", version.ref
 
 # DATABASES
 jooq = { module = "org.jooq:jooq", version.ref = "jooq" }
+
+# FIXME: investigate this more
+jooq-meta-extensions = { module = "org.jooq:jooq-meta-extensions", version.ref = "jooq" }
+
 hikaricp = { module = "com.zaxxer:HikariCP", version.ref = "hikaricp" }
 
 h2 = { module = "com.h2database:h2", version.ref = "h2" }

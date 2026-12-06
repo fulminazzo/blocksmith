@@ -1,5 +1,9 @@
+import org.jooq.meta.jaxb.Property
+
 plugins {
     alias(libs.plugins.shadow)
+
+    alias(libs.plugins.jooq)
 }
 
 dependencies {
@@ -19,6 +23,8 @@ dependencies {
     compileOnly(libs.velocity)
 
     api(libs.mariadb)
+
+    jooqGenerator(libs.jooq.meta.extensions)
 }
 
 tasks.withType<JavaCompile>().configureEach {
@@ -33,4 +39,34 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.shadowJar {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
     mergeServiceFiles()
+}
+
+jooq {
+    version.set(libs.versions.jooq.asProvider())
+
+    configurations {
+        create("main") {
+            generateSchemaSourceOnCompilation.set(true)
+
+            jooqConfiguration.apply {
+                generator.apply {
+                    name = "org.jooq.codegen.DefaultGenerator"
+
+                    database.apply {
+                        name = "org.jooq.meta.extensions.ddl.DDLDatabase"
+                        properties.addAll(listOf(
+                            Property().withKey("scripts")
+                                .withValue(layout.projectDirectory.file("src/schema/schema.sql").asFile.absolutePath),
+                            Property().withKey("sort").withValue("semantic"),
+                            Property().withKey("defaultNameCase").withValue("lower")
+                        ))
+                    }
+
+                    target.apply {
+                        packageName = "it.fulminazzo.blocksmith.sql"
+                    }
+                }
+            }
+        }
+    }
 }

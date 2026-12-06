@@ -24,6 +24,7 @@ import it.fulminazzo.blocksmith.data.memory.MemoryRepositorySettings;
 import it.fulminazzo.blocksmith.data.mongodb.MongoRepositorySettings;
 import it.fulminazzo.blocksmith.data.redis.RedisRepositorySettings;
 import it.fulminazzo.blocksmith.data.sql.SqlRepositorySettings;
+import it.fulminazzo.blocksmith.sql.Tables;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.SneakyThrows;
@@ -84,8 +85,8 @@ public abstract class Main {
                         .withLogger(log)
                         .withFormat(ConfigurationFormat.JSON))
                 .sql(new SqlRepositorySettings()
-                        .withTable(null)
-                        .withIdColumn(null))
+                        .withTable(Tables.USERS)
+                        .withIdColumn(Tables.USERS.ID))
                 .redis(new RedisRepositorySettings()
                         .withDatabaseName("database")
                         .withCollectionName("users")
