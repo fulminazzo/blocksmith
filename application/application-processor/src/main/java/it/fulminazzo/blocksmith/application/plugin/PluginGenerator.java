@@ -201,7 +201,11 @@ public abstract class PluginGenerator {
                 for (Object i : additionalImports) writer.write(String.format("import %s;%n", i));
                 writer.write("\n");
             }
-            writer.write(String.format("public class %s {%n%n", pluginClass.getClassName()));
+            writer.write(String.format(
+                    "public class %s extends %s {%n%n",
+                    pluginClass.getClassName(),
+                    platformBlocksmithApplication.getClassName()
+            ));
             String[] constructorCode = initializeMainClass().split("\n");
             for (String code : constructorCode)
                 writer.write(String.format("\t%s%n", code));
