@@ -67,10 +67,7 @@ import org.jetbrains.annotations.NotNull;
  */
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-
-// FIXME: extended Repo settings
-public final class AllRepositorySettings extends RepositorySettings {
-
+public final class AllRepositorySettings {
 
     @NotNull MemoryRepositorySettings memory;
 
