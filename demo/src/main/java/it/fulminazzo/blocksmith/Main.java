@@ -64,18 +64,6 @@ public abstract class Main {
     @NotNull MessageChannel pluginsChannel;
 
     /**
-     * Instantiates a new Main.
-     */
-    @SneakyThrows
-    public Main() {
-        // TODO: this should be optimized
-        Class.forName("org.mariadb.jdbc.Driver");
-        System.setProperty("org.jooq.no-logo", "true");
-        System.setProperty("org.jooq.no-tips", "true");
-        System.setProperty("io.lettuce.core.iouring", "false");
-    }
-
-    /**
      * The name of the plugin.
      *
      * @return the name
