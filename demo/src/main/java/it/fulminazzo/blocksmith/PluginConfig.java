@@ -1,8 +1,12 @@
 package it.fulminazzo.blocksmith;
 
+import it.fulminazzo.blocksmith.broker.config.MessageBrokerConfig;
+import it.fulminazzo.blocksmith.data.config.DataSourceConfig;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -11,9 +15,14 @@ import org.jetbrains.annotations.NotNull;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class PluginConfig {
-    private int configVersion;
+    int configVersion;
 
-    private @NotNull String pluginName;
+    @NotNull String pluginName;
+
+    @NotNull DataSourceConfig database;
+
+    @NotNull MessageBrokerConfig<?> broker;
 
 }

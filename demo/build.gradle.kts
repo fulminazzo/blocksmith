@@ -8,7 +8,9 @@ dependencies {
     api(rootProject.projects.application.applicationBungeecord)
     api(rootProject.projects.application.applicationVelocity)
 
-    api(rootProject.projects.configStarter.configStarterYaml)
+    api(rootProject.projects.configStarter)
+    api(rootProject.projects.dataStarter)
+    api(rootProject.projects.messageBrokerStarter)
 
     annotationProcessor(rootProject.projects.application.applicationProcessor)
 
