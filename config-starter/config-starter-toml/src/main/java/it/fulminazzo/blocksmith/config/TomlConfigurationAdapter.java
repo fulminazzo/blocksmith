@@ -118,9 +118,10 @@ final class TomlConfigurationAdapter implements BaseConfigurationAdapter {
     }
 
     @Override
-    public <T> void store(final @NotNull Writer writer, final @NotNull T configuration) {
+    public <T> void store(final @NotNull Writer writer, final @NotNull T configuration) throws IOException {
         Config config = toNightConfig(configuration);
         this.writer.write(config, writer);
+        writer.close();
     }
 
     /**
