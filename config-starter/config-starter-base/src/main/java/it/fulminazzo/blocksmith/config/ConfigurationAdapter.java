@@ -7,10 +7,39 @@ import java.io.File;
 import java.io.IOException;
 
 /**
- * A specialized adapter to load and store <b>Java beans</b>
- * representing configuration files in different language data formats.
+ * A special adapter to handle serialization of configuration data into <b>Java objects</b>.
  * <br>
- * Supports interchangeability of data format languages.
+ * The adapter supports various configuration formats to easily change from a language data format
+ * to another without creating a new adapter.
+ * <br>
+ * Supports validation thanks to the {@code validation-starter} module.
+ * It also supports <b>injected comments</b> thanks to the {@link Comment} annotation.
+ * <br>
+ * For example:
+ * <pre>{@code
+ * public class Configuration {
+ *
+ *     @Comment({
+ *             "The IP address of the server to connect to.",
+ *             "Must be a valid IPv4 address."
+ *     })
+ *     @IPv4(message = "Invalid IPv4 address specified for 'ip'")
+ *     public String ip = "127.0.0.1";
+ *
+ *     @Comment("The port on which the server is listening.")
+ *     @Port(message = "Invalid port specified for 'port'")
+ *     public int port = 25565;
+ *
+ * }
+ * }</pre>
+ * In this scenario, if {@code ip} or {@code port} is invalid,
+ * the specified message will be <b>logged</b> and the <b>default value</b> will be used instead.
+ * <br>
+ * It is also possible to handle <b>migrations</b> with a {@link ConfigVersion} object.
+ *
+ * @see ConfigurationFormat
+ * @see BaseConfigurationAdapter
+ * @see ConfigVersion
  */
 public interface ConfigurationAdapter extends BaseConfigurationAdapter {
 

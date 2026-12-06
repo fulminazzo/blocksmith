@@ -42,6 +42,9 @@ import java.util.function.UnaryOperator;
  *
  * }
  * }</pre>
+ *
+ * @see ConfigurationAdapter
+ * @see Migration
  */
 @Value(staticConstructor = "of")
 public class ConfigVersion {

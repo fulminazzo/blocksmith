@@ -13,6 +13,8 @@ import java.util.Map;
 /**
  * A specialized adapter to load and store <b>Java beans</b>
  * representing configuration files in different language data formats.
+ *
+ * @see ConfigurationAdapter
  */
 public interface BaseConfigurationAdapter {
 
@@ -20,6 +22,26 @@ public interface BaseConfigurationAdapter {
      * Attempts to load the configuration from the given data.
      * The returned map will contain {@link CommentKey}s as keys
      * to represent the property names with their respective comments.
+     * Comment lines will be split into multiple strings inside the key.
+     * <br>
+     * For example:
+     * <pre>{@code
+     * player:
+     *   # The welcome message to
+     *   # send to players when joining.
+     *   join: 'Welcome back!'
+     * }</pre>
+     * will become:
+     * <pre>{@code
+     * {
+     *     {"player", []}: {
+     *         {"join", ["The welcome message to", "send to players when joining."]}: "Welcome back!"
+     *     }
+     * }
+     * }</pre>
+     * <br>
+     * <b>WARNING</b>: only works if the language format supports comments.
+     * If comments are not supported, the {@link CommentKey} will always have empty comments.
      *
      * @param data the raw data
      * @return the load configuration with comments
@@ -33,6 +55,29 @@ public interface BaseConfigurationAdapter {
      * Attempts to load the configuration from the given data.
      * The returned map will contain {@link CommentKey}s as keys
      * to represent the property names with their respective comments.
+     * Comment lines will be split into multiple strings inside the key.
+     * <br>
+     * For example:
+     * <pre>{@code
+     * player:
+     *   # The welcome message to
+     *   # send to players when joining.
+     *   join: 'Welcome back!'
+     * }</pre>
+     * will become:
+     * <pre>{@code
+     * {
+     *     {"player", []}: {
+     *         {
+     *           "join",
+     *           ["The welcome message to", "send to players when joining."]
+     *         }: "Welcome back!"
+     *     }
+     * }
+     * }</pre>
+     * <br>
+     * <b>WARNING</b>: only works if the language format supports comments.
+     * If comments are not supported, the {@link CommentKey} will always have empty comments.
      *
      * @param file the file
      * @return the load configuration with comments
@@ -48,6 +93,29 @@ public interface BaseConfigurationAdapter {
      * Attempts to load the configuration from the given data.
      * The returned map will contain {@link CommentKey}s as keys
      * to represent the property names with their respective comments.
+     * Comment lines will be split into multiple strings inside the key.
+     * <br>
+     * For example:
+     * <pre>{@code
+     * player:
+     *   # The welcome message to
+     *   # send to players when joining.
+     *   join: 'Welcome back!'
+     * }</pre>
+     * will become:
+     * <pre>{@code
+     * {
+     *     {"player", []}: {
+     *         {
+     *           "join",
+     *           ["The welcome message to", "send to players when joining."]
+     *         }: "Welcome back!"
+     *     }
+     * }
+     * }</pre>
+     * <br>
+     * <b>WARNING</b>: only works if the language format supports comments.
+     * If comments are not supported, the {@link CommentKey} will always have empty comments.
      *
      * @param stream the stream of data to load from
      * @return the load configuration with comments
@@ -58,9 +126,32 @@ public interface BaseConfigurationAdapter {
     }
 
     /**
-     * Attempts to load the configuration from the given reader.
+     * Attempts to load the configuration from the given data.
      * The returned map will contain {@link CommentKey}s as keys
      * to represent the property names with their respective comments.
+     * Comment lines will be split into multiple strings inside the key.
+     * <br>
+     * For example:
+     * <pre>{@code
+     * player:
+     *   # The welcome message to
+     *   # send to players when joining.
+     *   join: 'Welcome back!'
+     * }</pre>
+     * will become:
+     * <pre>{@code
+     * {
+     *     {"player", []}: {
+     *         {
+     *           "join",
+     *           ["The welcome message to", "send to players when joining."]
+     *         }: "Welcome back!"
+     *     }
+     * }
+     * }</pre>
+     * <br>
+     * <b>WARNING</b>: only works if the language format supports comments.
+     * If comments are not supported, the {@link CommentKey} will always have empty comments.
      *
      * @param reader the reader to read data from
      * @return the load configuration with comments
@@ -92,6 +183,9 @@ public interface BaseConfigurationAdapter {
      *     "player.join": "The welcome message"
      * }
      * }</pre>
+     * <br>
+     * <b>WARNING</b>: only works if the language format supports comments.
+     * If comments are not supported, an empty map will be returned.
      *
      * @param data the raw data
      * @return the comments
@@ -119,6 +213,9 @@ public interface BaseConfigurationAdapter {
      *     "player.join": "The welcome message"
      * }
      * }</pre>
+     * <br>
+     * <b>WARNING</b>: only works if the language format supports comments.
+     * If comments are not supported, an empty map will be returned.
      *
      * @param file the file
      * @return the comments
@@ -148,6 +245,9 @@ public interface BaseConfigurationAdapter {
      *     "player.join": "The welcome message"
      * }
      * }</pre>
+     * <br>
+     * <b>WARNING</b>: only works if the language format supports comments.
+     * If comments are not supported, an empty map will be returned.
      *
      * @param stream the stream of data to load from
      * @return the comments
@@ -161,6 +261,24 @@ public interface BaseConfigurationAdapter {
     /**
      * Loads all the comments from the data.
      * The comments will be grouped by the key they belong to.
+     * If a key has no comment, it will not be present in the map.
+     * Nested keys will be put in dot notation and will follow Java naming conventions
+     * (if a key is in kebab-case, it will be converted to camelCase).
+     * For example:
+     * <pre>{@code
+     * player:
+     *   # The welcome message
+     *   join: 'Welcome back!'
+     * }</pre>
+     * will become:
+     * <pre>{@code
+     * {
+     *     "player.join": "The welcome message"
+     * }
+     * }</pre>
+     * <br>
+     * <b>WARNING</b>: only works if the language format supports comments.
+     * If comments are not supported, an empty map will be returned.
      *
      * @param reader the reader of data to load from
      * @return the comments
@@ -250,7 +368,7 @@ public interface BaseConfigurationAdapter {
     <T> @NotNull String serialize(final @NotNull T configuration) throws IOException;
 
     /**
-     * Stores the given configuration to file.
+     * Stores the given configuration to a file.
      *
      * @param <T>           the type of the configuration
      * @param file          the file
@@ -282,10 +400,10 @@ public interface BaseConfigurationAdapter {
     <T> void store(final @NotNull Writer writer, final @NotNull T configuration) throws IOException;
 
     /**
-     * Tries to find the specified resource in the specified directory.
+     * Tries to find the specified resource in the directory.
      * If it was found, it will be loaded.
      * If it was not found, will look up the current classloader for the resource
-     * and extract it to the specified directory before loading it.
+     * and extract it to the directory before loading it.
      *
      * @param <T>       the type of the configuration
      * @param resource  the resource name

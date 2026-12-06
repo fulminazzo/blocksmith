@@ -10,6 +10,8 @@ import java.util.function.Consumer;
 
 /**
  * An object to handle configuration migrations.
+ *
+ * @see ConfigVersion
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class Migration {
