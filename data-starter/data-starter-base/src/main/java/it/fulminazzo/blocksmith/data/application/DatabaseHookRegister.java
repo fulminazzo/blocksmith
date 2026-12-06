@@ -4,6 +4,7 @@ import it.fulminazzo.blocksmith.application.ExtensionAnnotationHook;
 import it.fulminazzo.blocksmith.application.register.NullableComponentHookRegister;
 import it.fulminazzo.blocksmith.data.RepositoryDataSource;
 import it.fulminazzo.blocksmith.data.RepositorySettings;
+import it.fulminazzo.blocksmith.reflect.Reflect;
 import org.jetbrains.annotations.NotNull;
 
 import java.lang.annotation.Annotation;
@@ -14,6 +15,8 @@ import java.lang.annotation.Annotation;
  * @see Database
  */
 public final class DatabaseHookRegister implements NullableComponentHookRegister {
+    private static final @NotNull String ALL_REPOSITORY_SETTINGS_CLASS_PATH =
+            RepositorySettings.class.getPackageName() + "." + "All" + RepositorySettings.class.getSimpleName();
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     @Override
@@ -21,6 +24,8 @@ public final class DatabaseHookRegister implements NullableComponentHookRegister
         return (context, component) -> {
             RepositoryDataSource dataSource = component.getDependency(RepositoryDataSource.class);
             RepositorySettings settings = component.getDependency(RepositorySettings.class);
+            if (settings.getClass().getName().equals(ALL_REPOSITORY_SETTINGS_CLASS_PATH))
+                settings = Reflect.on(settings).invoke("getRepositorySettings", dataSource).get();
             Class<?> entityType = ((Database) component.getAnnotation()).entityType();
             component.set(dataSource.newRepository(entityType, settings));
         };

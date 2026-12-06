@@ -67,7 +67,7 @@ import org.jetbrains.annotations.NotNull;
  */
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-public final class AllRepositorySettings {
+public final class AllRepositorySettings extends RepositorySettings {
 
     @NotNull MemoryRepositorySettings memory;
 

@@ -1,6 +1,8 @@
 plugins { id("blocksmith.composite-module") }
 
 dependencies {
+    testImplementation(projects.application.applicationCore)
+
     integrationTestImplementation(projects.configStarter.configStarterJson)
     integrationTestImplementation(libs.h2)
     integrationTestImplementation(libs.postgresql)
