@@ -22,8 +22,7 @@ tasks.withType<JavaCompile>().configureEach {
         "-Ablocksmith.project.group=it.fulminazzo",
         "-Ablocksmith.project.name=Blocksmith",
         "-Ablocksmith.project.version=1.0.0",
-        "-Ablocksmith.platforms=folia,bungeecord"
-        //TODO: velocity is completely wrong!!
+        "-Ablocksmith.platforms=folia,bungeecord,velocity"
     ))
 }
 
