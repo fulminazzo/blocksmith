@@ -74,13 +74,19 @@ public abstract class Main {
      */
     @SneakyThrows
     public Main() {
-        Class.forName("org.mariadb.jdbc.Driver"); // TODO: this should be optimized
+
+        // TODO: this should be optimized
+        Class.forName("org.mariadb.jdbc.Driver");
+        System.setProperty("org.jooq.no-logo", "true");
+        System.setProperty("org.jooq.no-tips", "true");
+        System.setProperty("io.lettuce.core.iouring", "false");
+
         databaseSettings = AllRepositorySettings.builder()
                 .memory(new MemoryRepositorySettings()
                         .withTtl(Duration.ofMinutes(1))
                         .withExpirationStrategy(MemoryRepositorySettings.ExpiryStrategy.SCHEDULED))
                 .file(new FileRepositorySettings()
-                        // TODO: find a better way, getDataFolder is still not accessible here...
+                        // FIXME: find a better way, getDataFolder and getLogger is still not accessible here...
                         .withDataDirectory(new File("plugins" + File.separator + "Blocksmith", "database"))
                         .withLogger(log)
                         .withFormat(ConfigurationFormat.JSON))
