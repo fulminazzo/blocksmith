@@ -16,6 +16,16 @@ import org.jetbrains.annotations.NotNull;
 public interface IDatabaseType {
 
     /**
+     * Gets the path to the driver class required for this database type.
+     * <br>
+     * The {@link RemoteDataSourceBuilder} will check if the driver is available
+     * and will throw if it is not.
+     *
+     * @return the driver class
+     */
+    @NotNull String getDriverClass();
+
+    /**
      * Gets the identifier of this type in a JDBC url.
      * <br>
      * The jdbc url will be built with the following format:

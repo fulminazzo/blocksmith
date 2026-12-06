@@ -27,7 +27,6 @@ import it.fulminazzo.blocksmith.data.sql.SqlRepositorySettings;
 import it.fulminazzo.blocksmith.sql.Tables;
 import lombok.AccessLevel;
 import lombok.Getter;
-import lombok.SneakyThrows;
 import lombok.experimental.FieldDefaults;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;

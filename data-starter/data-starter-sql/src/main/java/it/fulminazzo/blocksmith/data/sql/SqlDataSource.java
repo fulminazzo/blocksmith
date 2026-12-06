@@ -98,6 +98,11 @@ public final class SqlDataSource implements RepositoryDataSource<SqlRepositorySe
     private final @NotNull DSLContext context;
     private final @NotNull ExecutorService executor;
 
+    static {
+        System.setProperty("org.jooq.no-logo", "true");
+        System.setProperty("org.jooq.no-tips", "true");
+    }
+
     /**
      * Instantiates a new SQL data source.
      *

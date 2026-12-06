@@ -12,6 +12,7 @@ final class CustomSqlIntegrationTestHelper extends RemoteSqlIntegrationTestHelpe
         return new IDatabaseType() {
             final String jdbcName = 'yugabytedb'
             final int port = 5433
+            final String driverClass = 'org.postgresql.Driver'
 
         }
     }
