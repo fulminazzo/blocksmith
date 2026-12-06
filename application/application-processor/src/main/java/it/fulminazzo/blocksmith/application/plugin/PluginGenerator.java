@@ -11,6 +11,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.file.Paths;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import javax.annotation.processing.Filer;
 import javax.annotation.processing.FilerException;
@@ -97,13 +99,36 @@ public abstract class PluginGenerator {
     }
 
     /**
-     * The code to initialize the delegate application in the platform main class.
+     * Returns all the code used in the main class constructor.
      *
      * @return the code
      */
-    protected @NotNull String initializeDelegateApplication() {
+    protected @NotNull String initializeMainClass() {
+        final JavaClass delegateApplication = JavaClass.fromString(IDelegateApplication.class.getName());
         final JavaClass platformApplication = getPlatformApplicationClass();
-        return String.format("new %s(this)", platformApplication.getClassName());
+        final JavaClass pluginClass = getPlatformMainClass();
+        final JavaClass mainClass = applicationMetadata.getMainClass().impl();
+
+        return String.format(
+                "public %1$s() {%n"
+                        + "\tsuper(new %2$s());%n"
+                        + "\t%3$s application = (%3$s) super.getApplication();%n"
+                        + "\tapplication.setDelegate(new %4$s(this));%n"
+                        + "}%n",
+                pluginClass.getClassName(),
+                mainClass.getClassName(),
+                delegateApplication.getClassName(),
+                platformApplication.getClassName()
+        );
+    }
+
+    /**
+     * Gets additional imports to attach to the generated class.
+     *
+     * @return the imports
+     */
+    protected @NotNull List<Object> additionalImports() {
+        return Collections.emptyList();
     }
 
     /**
@@ -118,6 +143,22 @@ public abstract class PluginGenerator {
         return new JavaClass(
                 baseClass.getPackagePath() + "." + getName().toLowerCase(Locale.ROOT),
                 getName() + baseClass.getClassName()
+        );
+    }
+
+    /**
+     * Gets the main class of the final plugin.
+     * <br>
+     * This is different from the actual application main class,
+     * as it is targeted by the plugin descriptor file for the startup and shutdown logics.
+     *
+     * @return the main class
+     */
+    protected @NotNull JavaClass getPlatformMainClass() {
+        JavaClass mainClass = applicationMetadata.getMainClass();
+        return new JavaClass(
+                mainClass.getPackagePath(),
+                getName() + mainClass.getClassName()
         );
     }
 
@@ -144,31 +185,31 @@ public abstract class PluginGenerator {
             writer.write(String.format(
                     "package %1$s;%n"
                             + "%n"
+                            + "import %2$s;%n"
                             + "import %3$s;%n"
+                            + "import %4$s;%n"
                             + "import %5$s;%n"
-                            + "import %7$s;%n"
-                            + "import %9$s;%n"
-                            + "%n"
-                            + "public final class %2$s extends %4$s {%n"
-                            + "%n"
-                            + "\tpublic %2$s() {%n"
-                            + "\t\tsuper(new %6$s());%n"
-                            + "\t\t%8$s application = (%8$s) super.getApplication();%n"
-                            + "\t\tapplication.setDelegate(%10$s);%n"
-                            + "\t}%n"
-                            + "%n"
-                            + "}%n",
+                            + "%n",
                     pluginClass.getPackagePath(),
-                    pluginClass.getClassName(),
                     platformBlocksmithApplication,
-                    platformBlocksmithApplication.getClassName(),
                     mainClass,
-                    mainClass.getClassName(),
                     delegateApplication,
-                    delegateApplication.getClassName(),
-                    platformApplication,
-                    initializeDelegateApplication()
+                    platformApplication
             ));
+            @NotNull List<Object> additionalImports = additionalImports();
+            if (!additionalImports.isEmpty()) {
+                for (Object i : additionalImports) writer.write(String.format("import %s;%n", i));
+                writer.write("\n");
+            }
+            writer.write(String.format(
+                    "public class %s extends %s {%n%n",
+                    pluginClass.getClassName(),
+                    platformBlocksmithApplication.getClassName()
+            ));
+            String[] constructorCode = initializeMainClass().split("\n");
+            for (String code : constructorCode)
+                writer.write(String.format("\t%s%n", code));
+            writer.write("\n}\n");
         }
     }
 
@@ -197,22 +238,6 @@ public abstract class PluginGenerator {
         } catch (FilerException e) {
             // Already created or user-provided, skip
         }
-    }
-
-    /**
-     * Gets the main class of the final plugin.
-     * <br>
-     * This is different from the actual application main class,
-     * as it is targeted by the plugin descriptor file for the startup and shutdown logics.
-     *
-     * @return the main class
-     */
-    @NotNull JavaClass getPlatformMainClass() {
-        JavaClass mainClass = applicationMetadata.getMainClass();
-        return new JavaClass(
-                mainClass.getPackagePath(),
-                getName() + mainClass.getClassName()
-        );
     }
 
     private @NotNull JavaClass getPlatformBlocksmithApplicationClass() {
