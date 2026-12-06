@@ -29,7 +29,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.SneakyThrows;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 
@@ -44,12 +43,7 @@ import java.util.UUID;
 @SuppressWarnings({"NotNullFieldNotInitialized", "NullableProblems", "FieldCanBeLocal", "unused"})
 @BlocksmithApplication
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Slf4j
 public abstract class Main {
-
-    final @NotNull AllRepositorySettings databaseSettings;
-
-    final @NotNull AllMessageChannelSettings brokerSettings;
 
     @Getter
     @Configuration
@@ -59,14 +53,14 @@ public abstract class Main {
     @NotNull RepositoryDataSource<?> dataSource;
 
     @Getter
-    @Database(dependsOn = {"dataSource", "databaseSettings"}, entityType = User.class)
+    @Database(dependsOn = {"dataSource", "getDatabaseSettings()"}, entityType = User.class)
     @NotNull Repository<User, UUID> userRepository;
 
     @Broker(dependsOn = "config.broker")
     @NotNull MessageBroker<?> messageBroker;
 
     @Getter
-    @Channel(dependsOn = {"messageBroker", "brokerSettings"})
+    @Channel(dependsOn = {"messageBroker", "getBrokerSettings()"})
     @NotNull MessageChannel pluginsChannel;
 
     /**
@@ -74,50 +68,11 @@ public abstract class Main {
      */
     @SneakyThrows
     public Main() {
-
         // TODO: this should be optimized
         Class.forName("org.mariadb.jdbc.Driver");
         System.setProperty("org.jooq.no-logo", "true");
         System.setProperty("org.jooq.no-tips", "true");
         System.setProperty("io.lettuce.core.iouring", "false");
-
-        databaseSettings = AllRepositorySettings.builder()
-                .memory(new MemoryRepositorySettings()
-                        .withTtl(Duration.ofMinutes(1))
-                        .withExpirationStrategy(MemoryRepositorySettings.ExpiryStrategy.SCHEDULED))
-                .file(new FileRepositorySettings()
-                        // FIXME: find a better way, getDataFolder and getLogger is still not accessible here...
-                        .withDataDirectory(new File("plugins" + File.separator + "Blocksmith", "database"))
-                        .withLogger(log)
-                        .withFormat(ConfigurationFormat.JSON))
-                .sql(new SqlRepositorySettings()
-                        .withTable(Tables.USERS)
-                        .withIdColumn(Tables.USERS.ID))
-                .redis(new RedisRepositorySettings()
-                        .withDatabaseName("database")
-                        .withCollectionName("users")
-                        .withTtl(Duration.ofMinutes(1)))
-                .mongo(new MongoRepositorySettings()
-                        .withDatabaseName("database")
-                        .withCollectionName("users"))
-                .build();
-
-        brokerSettings = AllMessageChannelSettings.builder()
-                .memory(new MemoryMessageChannelSettings())
-                .tcp(new TcpMessageChannelSettings())
-                .rabbitMQ(new RabbitMQMessageChannelSettings()
-                        .withQueueName("queue")
-                        .withQueueSettings(RabbitMQMessageChannelSettings.QueueSettings::durable))
-                .redis(new RedisMessageChannelSettings())
-                .kafka(new KafkaMessageChannelSettings()
-                        .idempotenceWithDefaults()
-                        .withMessagesKey("broker-test-message")
-                        .withGroupId("integration-tests-group")
-                        .withAutoCommit(1_000))
-                .plugin(new PluginMessageChannelSettings())
-                .build()
-                .withChannelName("blocksmith")
-                .broadcast();
     }
 
     /**
@@ -126,6 +81,13 @@ public abstract class Main {
      * @return the name
      */
     public abstract @NotNull String getName();
+
+    /**
+     * The data directory of the plugin.
+     *
+     * @return the data directory
+     */
+    public abstract @NotNull File getDataFolder();
 
     /**
      * The logger of the plugin.
@@ -161,6 +123,47 @@ public abstract class Main {
             getLogger().info("Received message: {}", s);
         });
         pluginsChannel.send(String.format("Hello from %s from %s", getName(), getHost())).join();
+    }
+
+    private @NotNull AllMessageChannelSettings getBrokerSettings() {
+        return AllMessageChannelSettings.builder()
+                .memory(new MemoryMessageChannelSettings())
+                .tcp(new TcpMessageChannelSettings())
+                .rabbitMQ(new RabbitMQMessageChannelSettings()
+                        .withQueueName("queue")
+                        .withQueueSettings(RabbitMQMessageChannelSettings.QueueSettings::durable))
+                .redis(new RedisMessageChannelSettings())
+                .kafka(new KafkaMessageChannelSettings()
+                        .idempotenceWithDefaults()
+                        .withMessagesKey("broker-test-message")
+                        .withGroupId("integration-tests-group")
+                        .withAutoCommit(1_000))
+                .plugin(new PluginMessageChannelSettings())
+                .build()
+                .withChannelName("blocksmith")
+                .broadcast();
+    }
+
+    private @NotNull AllRepositorySettings getDatabaseSettings() {
+        return AllRepositorySettings.builder()
+                .memory(new MemoryRepositorySettings()
+                        .withTtl(Duration.ofMinutes(1))
+                        .withExpirationStrategy(MemoryRepositorySettings.ExpiryStrategy.SCHEDULED))
+                .file(new FileRepositorySettings()
+                        .withDataDirectory(getDataFolder())
+                        .withLogger(getLogger())
+                        .withFormat(ConfigurationFormat.JSON))
+                .sql(new SqlRepositorySettings()
+                        .withTable(Tables.USERS)
+                        .withIdColumn(Tables.USERS.ID))
+                .redis(new RedisRepositorySettings()
+                        .withDatabaseName("database")
+                        .withCollectionName("users")
+                        .withTtl(Duration.ofMinutes(1)))
+                .mongo(new MongoRepositorySettings()
+                        .withDatabaseName("database")
+                        .withCollectionName("users"))
+                .build();
     }
 
 }
