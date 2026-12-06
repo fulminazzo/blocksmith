@@ -39,6 +39,7 @@ final class JacksonUtils {
 
     static {
         addCustomDeserializer(DurationDeserializer.class.getSimpleName());
+        addCustomDeserializer("DataSourceConfigDeserializer"); // for data-starter module configurations serialization
     }
 
     /**
