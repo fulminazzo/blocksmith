@@ -14,15 +14,15 @@ import java.util.UUID;
 @Value
 public class User {
 
-    @NonNull(message = "User 'id' cannot be null")
+    @NonNull(exceptionMessage = "User 'id' cannot be null")
     @NotNull UUID id;
 
-    @NonNull(message = "User 'name' cannot be null")
-    @Alphabetical(message = "User 'name' must be alphabetical")
+    @NonNull(exceptionMessage = "User 'name' cannot be null")
+    @Alphabetical(exceptionMessage = "User 'name' must be alphabetical")
     @NotNull String name;
 
-    @NonNull(message = "User 'age' cannot be null")
-    @Range(min = 18, max = 100, message = "User 'age' must be between 18 and 100")
+    @NonNull(exceptionMessage = "User 'age' cannot be null")
+    @Range(min = 18, max = 100, exceptionMessage = "User 'age' must be between 18 and 100")
     @NotNull Integer age;
 
 }

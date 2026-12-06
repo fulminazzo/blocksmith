@@ -17,6 +17,8 @@ dependencies {
     compileOnly(libs.bukkit)
     compileOnly(libs.bungeecord)
     compileOnly(libs.velocity)
+
+    api(libs.mariadb)
 }
 
 tasks.withType<JavaCompile>().configureEach {
@@ -29,5 +31,6 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 tasks.shadowJar {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
     mergeServiceFiles()
 }

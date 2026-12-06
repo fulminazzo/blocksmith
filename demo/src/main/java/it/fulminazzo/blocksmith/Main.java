@@ -26,6 +26,7 @@ import it.fulminazzo.blocksmith.data.redis.RedisRepositorySettings;
 import it.fulminazzo.blocksmith.data.sql.SqlRepositorySettings;
 import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.SneakyThrows;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
@@ -57,7 +58,7 @@ public abstract class Main {
     @NotNull RepositoryDataSource<?> dataSource;
 
     @Getter
-    @Database(dependsOn = {"dataSource, databaseSettings"}, entityType = User.class)
+    @Database(dependsOn = {"dataSource", "databaseSettings"}, entityType = User.class)
     @NotNull Repository<User, UUID> userRepository;
 
     @Broker(dependsOn = "config.broker")
@@ -70,7 +71,9 @@ public abstract class Main {
     /**
      * Instantiates a new Main.
      */
+    @SneakyThrows
     public Main() {
+        Class.forName("org.mariadb.jdbc.Driver"); // TODO: this should be optimized
         databaseSettings = AllRepositorySettings.builder()
                 .memory(new MemoryRepositorySettings()
                         .withTtl(Duration.ofMinutes(1))
@@ -105,7 +108,9 @@ public abstract class Main {
                         .withGroupId("integration-tests-group")
                         .withAutoCommit(1_000))
                 .plugin(new PluginMessageChannelSettings())
-                .build();
+                .build()
+                .withChannelName("blocksmith")
+                .broadcast();
     }
 
     /**
