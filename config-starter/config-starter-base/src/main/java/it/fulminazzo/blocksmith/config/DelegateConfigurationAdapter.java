@@ -18,6 +18,8 @@ import java.util.Map;
  * Implementation of {@link ConfigurationAdapter} that delegates
  * the loading and storing operations to the adapter associated
  * with the currently chosen format.
+ *
+ * @see ConfigurationAdapter
  */
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
