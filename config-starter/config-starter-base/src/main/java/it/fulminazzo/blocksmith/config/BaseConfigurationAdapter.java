@@ -52,13 +52,25 @@ public interface BaseConfigurationAdapter {
      * @param stream the stream of data to load from
      * @return the load configuration with comments
      */
-    @SuppressWarnings("unchecked")
     default @NotNull Map<@NotNull CommentKey, @Nullable Object> loadWithComments(final @NotNull InputStream stream)
             throws IOException {
-        InputStream buffered = new ByteArrayInputStream(stream.readAllBytes());
-        Map<String, Object> data = load(buffered, Map.class);
-        buffered.reset();
-        Map<String, Object> comments = MapUtils.unflatten(loadComments(buffered));
+        return loadWithComments(new InputStreamReader(stream, StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Attempts to load the configuration from the given reader.
+     * The returned map will contain {@link CommentKey}s as keys
+     * to represent the property names with their respective comments.
+     *
+     * @param reader the reader to read data from
+     * @return the load configuration with comments
+     */
+    @SuppressWarnings("unchecked")
+    default @NotNull Map<@NotNull CommentKey, @Nullable Object> loadWithComments(final @NotNull Reader reader)
+            throws IOException {
+        String content = readAll(reader);
+        Map<String, Object> data = load(content, Map.class);
+        Map<String, Object> comments = MapUtils.unflatten(loadComments(content));
         return ConfigUtils.mergeDataMaps(data, comments);
     }
 
@@ -86,7 +98,7 @@ public interface BaseConfigurationAdapter {
      */
     default @NotNull Map<@NotNull String, @NotNull List<@NotNull String>> loadComments(final @NotNull String data)
             throws IOException {
-        return loadComments(new ByteArrayInputStream(data.getBytes(StandardCharsets.UTF_8)));
+        return loadComments(new StringReader(data));
     }
 
     /**
@@ -140,8 +152,22 @@ public interface BaseConfigurationAdapter {
      * @param stream the stream of data to load from
      * @return the comments
      */
-    @NotNull Map<@NotNull String, @NotNull List<@NotNull String>> loadComments(final @NotNull InputStream stream)
-            throws IOException;
+    default @NotNull Map<@NotNull String, @NotNull List<@NotNull String>> loadComments(
+            final @NotNull InputStream stream
+    ) throws IOException {
+        return loadComments(new InputStreamReader(stream, StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Loads all the comments from the data.
+     * The comments will be grouped by the key they belong to.
+     *
+     * @param reader the reader of data to load from
+     * @return the comments
+     */
+    @NotNull Map<@NotNull String, @NotNull List<@NotNull String>> loadComments(
+            final @NotNull Reader reader
+    ) throws IOException;
 
     /**
      * Attempts to load the configuration to the specified type.
@@ -180,7 +206,22 @@ public interface BaseConfigurationAdapter {
      * @return the loaded configuration
      * @throws IOException in case of any errors
      */
-    <T> @NotNull T load(final @NotNull InputStream stream, final @NotNull Class<T> type) throws IOException;
+    default <T> @NotNull T load(final @NotNull InputStream stream, final @NotNull Class<T> type) throws IOException {
+        return load(new InputStreamReader(stream, StandardCharsets.UTF_8), type);
+    }
+
+    /**
+     * Attempts to load the configuration to the specified type from the given reader.
+     * <br>
+     * <b>WARNING:</b> requires the class to have a <b>no argument constructor</b>.
+     *
+     * @param <T>    the type of the configuration
+     * @param reader the reader to read data from
+     * @param type   the class of the configuration
+     * @return the loaded configuration
+     * @throws IOException in case of any errors
+     */
+    <T> @NotNull T load(final @NotNull Reader reader, final @NotNull Class<T> type) throws IOException;
 
     /**
      * Attempts to load the configuration to the specified type from a resource of the current classloader.
@@ -226,7 +267,19 @@ public interface BaseConfigurationAdapter {
      * @param configuration the configuration
      * @throws IOException in case of any errors
      */
-    <T> void store(final @NotNull OutputStream stream, final @NotNull T configuration) throws IOException;
+    default <T> void store(final @NotNull OutputStream stream, final @NotNull T configuration) throws IOException {
+        store(new OutputStreamWriter(stream, StandardCharsets.UTF_8), configuration);
+    }
+
+    /**
+     * Stores the given configuration to a general writer.
+     *
+     * @param <T>           the type of the configuration
+     * @param writer        the writer to write data into
+     * @param configuration the configuration
+     * @throws IOException in case of any errors
+     */
+    <T> void store(final @NotNull Writer writer, final @NotNull T configuration) throws IOException;
 
     /**
      * Tries to find the specified resource in the specified directory.
@@ -248,6 +301,12 @@ public interface BaseConfigurationAdapter {
     ) throws IOException {
         File file = ResourceUtils.extractIfAbsent(BaseConfigurationAdapter.class.getClassLoader(), resource, directory);
         return load(file, type);
+    }
+
+    private static String readAll(final @NotNull Reader reader) throws IOException {
+        StringWriter writer = new StringWriter();
+        reader.transferTo(writer);
+        return writer.toString();
     }
 
 }

@@ -17,7 +17,6 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -52,15 +51,15 @@ public final class JacksonConfigurationAdapter implements BaseConfigurationAdapt
 
     @Override
     public @NotNull Map<@NotNull String, @NotNull List<@NotNull String>> loadComments(
-            final @NotNull InputStream stream
-    ) {
+            final @NotNull Reader reader
+    ) throws IOException {
         // JSON does not support comments
         return Collections.emptyMap();
     }
 
     @Override
     public <T> @NotNull T load(final @NotNull String data, final @NotNull Class<T> type) throws IOException {
-        return load(new ByteArrayInputStream(data.getBytes(StandardCharsets.UTF_8)), type);
+        return load(new StringReader(data), type);
     }
 
     @SuppressFBWarnings("SIC_INNER_SHOULD_BE_STATIC_ANON")
@@ -122,8 +121,8 @@ public final class JacksonConfigurationAdapter implements BaseConfigurationAdapt
     }
 
     @Override
-    public <T> @NotNull T load(final @NotNull InputStream stream, final @NotNull Class<T> type) throws IOException {
-        return mapper.readValue(stream, type);
+    public <T> @NotNull T load(final @NotNull Reader reader, final @NotNull Class<T> type) throws IOException {
+        return mapper.readValue(reader, type);
     }
 
     @Override
@@ -141,8 +140,8 @@ public final class JacksonConfigurationAdapter implements BaseConfigurationAdapt
     }
 
     @Override
-    public <T> void store(@NotNull OutputStream stream, @NotNull T configuration) throws IOException {
-        mapper.writeValue(stream, configuration);
+    public <T> void store(final @NotNull Writer writer, final @NotNull T configuration) throws IOException {
+        mapper.writeValue(writer, configuration);
     }
 
     private static void applyNamingStrategy(

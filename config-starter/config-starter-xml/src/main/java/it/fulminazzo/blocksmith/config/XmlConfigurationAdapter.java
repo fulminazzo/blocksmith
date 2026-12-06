@@ -22,8 +22,8 @@ import org.slf4j.Logger;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.Reader;
+import java.io.Writer;
 import java.util.*;
 import java.util.stream.Collectors;
 import javax.xml.stream.XMLInputFactory;
@@ -58,10 +58,10 @@ final class XmlConfigurationAdapter implements BaseConfigurationAdapter {
 
     @Override
     public @NotNull Map<@NotNull String, @NotNull List<@NotNull String>> loadComments(
-            final @NotNull InputStream stream
+            final @NotNull Reader reader
     ) throws IOException {
         try {
-            return toCommentedMap(stream);
+            return toCommentedMap(reader);
         } catch (XMLStreamException e) {
             throw new IOException(e);
         }
@@ -78,8 +78,8 @@ final class XmlConfigurationAdapter implements BaseConfigurationAdapter {
     }
 
     @Override
-    public <T> @NotNull T load(final @NotNull InputStream stream, final @NotNull Class<T> type) throws IOException {
-        return checkLoaded(delegate.load(stream, type));
+    public <T> @NotNull T load(final @NotNull Reader reader, final @NotNull Class<T> type) throws IOException {
+        return checkLoaded(delegate.load(reader, type));
     }
 
     @Override
@@ -98,9 +98,9 @@ final class XmlConfigurationAdapter implements BaseConfigurationAdapter {
     }
 
     @Override
-    public <T> void store(final @NotNull OutputStream stream, final @NotNull T configuration) throws IOException {
+    public <T> void store(final @NotNull Writer writer, final @NotNull T configuration) throws IOException {
         delegate.store(
-                stream,
+                writer,
                 ConfigUtils.checkMap(configuration, ConfigUtils.JAVA_NAMING_CONVENTION, XML_NAMING_CONVENTION)
         );
     }
@@ -152,7 +152,7 @@ final class XmlConfigurationAdapter implements BaseConfigurationAdapter {
     }
 
     private static @NotNull Map<String, List<String>> toCommentedMap(
-            final @NotNull InputStream stream
+            final @NotNull Reader stream
     ) throws XMLStreamException {
         final XMLInputFactory factory = new WstxInputFactory();
         final XMLStreamReader reader = factory.createXMLStreamReader(stream);

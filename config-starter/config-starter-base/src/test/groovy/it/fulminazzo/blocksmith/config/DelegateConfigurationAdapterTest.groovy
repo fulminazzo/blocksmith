@@ -25,12 +25,12 @@ class DelegateConfigurationAdapterTest extends Specification {
 
         where:
         method         || arguments
-        'loadComments' || [new ByteArrayInputStream(''.bytes)]
+        'loadComments' || [new StringReader('')]
         'load'         || ['', MockConfig]
         'load'         || [new File('build/resources/test/load.json'), MockConfig]
-        'load'         || [new ByteArrayInputStream(''.bytes), MockConfig]
+        'load'         || [new StringReader(''), MockConfig]
         'serialize'    || [new MockConfig()]
-        'store'        || [new ByteArrayOutputStream(), new MockConfig()]
+        'store'        || [new StringWriter(), new MockConfig()]
         'store'        || [new File('build/resources/test/store.json'), new MockConfig()]
     }
 
