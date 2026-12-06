@@ -197,6 +197,10 @@ public final class Validator {
             final Object current = queue.remove();
             if (current == null || visited.contains(current)) continue;
             final String currentPath = paths.get(current);
+
+            // FIXME: happened with message broker config with missing mapper
+            if (currentPath == null) continue;
+
             visited.add(current);
             final Reflect beanReflect = Reflect.on(current);
             if (beanReflect.isBaseType() || current.getClass().getPackageName().startsWith("java")) continue;
