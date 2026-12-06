@@ -4,6 +4,7 @@ import it.fulminazzo.blocksmith.reflect.Reflect;
 import it.fulminazzo.blocksmith.reflect.ReflectException;
 import it.fulminazzo.blocksmith.validation.annotation.*;
 import lombok.NoArgsConstructor;
+import lombok.Value;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -187,19 +188,21 @@ public final class Validator {
      */
     public void validateBean(final @Nullable Object bean) throws ValidationException {
         if (bean == null) return;
-        final Queue<Object> queue = new LinkedList<>();
-        final Map<Object, String> paths = new LinkedHashMap<>();
+
+        final Queue<Node> queue = new ArrayDeque<>();
         final Set<Object> visited = Collections.newSetFromMap(new IdentityHashMap<>());
         final Map<String, Set<ConstraintViolation>> violations = new HashMap<>();
-        paths.put(bean, "");
-        queue.add(bean);
+
+        queue.add(new Node(bean, ""));
         while (!queue.isEmpty()) {
-            final Object current = queue.remove();
-            if (current == null || visited.contains(current)) continue;
-            final String currentPath = paths.get(current);
-            visited.add(current);
+            final Node node = queue.remove();
+            final String currentPath = node.getPath();
+            final Object current = node.getValue();
+            if (current == null || !visited.add(current)) continue;
+
             final Reflect beanReflect = Reflect.on(current);
             if (beanReflect.isBaseType() || current.getClass().getPackageName().startsWith("java")) continue;
+
             for (Field field : beanReflect.getInstanceFields()) {
                 Object value = beanReflect.get(field).get();
                 String fieldPath = (currentPath.isEmpty() ? "" : currentPath + ".") + field.getName();
@@ -208,8 +211,7 @@ public final class Validator {
                 } catch (ValidationException e) {
                     violations.putAll(e.getViolations());
                 }
-                queue.add(value);
-                paths.put(value, fieldPath);
+                queue.add(new Node(value, fieldPath));
             }
         }
         if (!violations.isEmpty()) throw new ValidationException(bean, violations);
@@ -414,6 +416,13 @@ public final class Validator {
 
     private static long now() {
         return System.currentTimeMillis();
+    }
+
+    @Value
+    private static class Node {
+        Object value;
+        @NotNull String path;
+
     }
 
 }
