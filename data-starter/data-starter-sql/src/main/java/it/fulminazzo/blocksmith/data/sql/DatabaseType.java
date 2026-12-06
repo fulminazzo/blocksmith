@@ -15,15 +15,18 @@ import java.util.Locale;
  */
 @RequiredArgsConstructor
 public enum DatabaseType implements IDatabaseType {
-    MYSQL(3306),
-    MARIADB(3306),
-    POSTGRESQL(5432),
-    H2(8082),
-    SQLITE(-1)
+    MYSQL(3306, "com.mysql.cj.jdbc.Driver"),
+    MARIADB(3306, "org.mariadb.jdbc.Driver"),
+    POSTGRESQL(5432, "org.postgresql.Driver"),
+    H2(90922, "org.h2.Driver"),
+    SQLITE(-1, "org.sqlite.JDBC")
     ;
 
     @Getter
     private final int port;
+
+    @Getter
+    private final @NotNull String driverClass;
 
     @Override
     public @NotNull String getJdbcName() {

@@ -116,6 +116,20 @@ public final class RemoteDataSourceBuilder extends ASqlDataSourceBuilder<RemoteD
     }
 
     @Override
+    public @NotNull SqlDataSource build() {
+        try {
+            Class.forName(databaseType.getDriverClass());
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException(String.format(
+                    "Unable to find suitable driver class for database type '%s'. "
+                            + "If this is a JAR file, ensure that the driver class has been included.",
+                    databaseType
+            ));
+        }
+        return super.build();
+    }
+
+    @Override
     protected @NotNull String getJdbcUrl() {
         return String.format("jdbc:%s://%s:%s/%s",
                 databaseType.getJdbcName(),
