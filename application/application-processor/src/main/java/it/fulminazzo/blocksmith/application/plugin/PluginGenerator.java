@@ -113,7 +113,7 @@ public abstract class PluginGenerator {
                 "public %1$s() {%n"
                         + "\tsuper(new %2$s());%n"
                         + "\t%3$s application = (%3$s) super.getApplication();%n"
-                        + "\tapplication.setDelegate(new %4$s());%n"
+                        + "\tapplication.setDelegate(new %4$s(this));%n"
                         + "}%n",
                 pluginClass.getClassName(),
                 mainClass.getClassName(),

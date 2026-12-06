@@ -53,12 +53,14 @@ public final class VelocityPluginGenerator extends PluginGenerator {
                         + ") {%n"
                         + "\tsuper(new %2$s(), server, logger, dataDirectory);%n"
                         + "\t%3$s application = (%3$s) super.getApplication();%n"
-                        + "\tapplication.setDelegate(new %4$s());%n"
+                        + "\tapplication.setDelegate(new %4$s(\"%5$s\", \"%6$s\", this));%n"
                         + "}%n",
                 pluginClass.getClassName(),
                 mainClass.getClassName(),
                 delegateApplication.getClassName(),
-                platformApplication.getClassName()
+                platformApplication.getClassName(),
+                applicationMetadata.getName(),
+                applicationMetadata.getVersion()
         );
     }
 
