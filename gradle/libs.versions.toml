@@ -44,6 +44,10 @@ lettuce = "7.5.0.RELEASE"
 mongodb = "5.6.4"
 reactor = "3.8.4"
 
+# MESSAGE BROKERS
+rabbitmq = "5.30.0"
+kafka = "4.3.0"
+
 # MINECRAFT
 bukkit = "1.16.5-R0.1-SNAPSHOT"
 folia = "1.20.1-R0.1-SNAPSHOT"
@@ -52,6 +56,7 @@ velocity = "3.0.0-SNAPSHOT"
 
 # PROJECT
 java-parser = "3.28.0"
+guava = "33.6.0-jre"
 
 [libraries]
 checkstyle = { module = "com.puppycrawl.tools:checkstyle", version.ref = "checkstyle" }
@@ -78,6 +83,8 @@ test-containers-mariadb = { module = "org.testcontainers:mariadb", version.ref =
 test-containers-postgresql = { module = "org.testcontainers:postgresql", version.ref = "test-containers-module" }
 test-containers-yugabytedb = { module = "org.testcontainers:yugabytedb", version.ref = "test-containers-module" }
 test-containers-mongodb = { module = "org.testcontainers:mongodb", version.ref = "test-containers-module" }
+test-containers-rabbitmq = { module = "org.testcontainers:rabbitmq", version.ref = "test-containers-module" }
+test-containers-kafka = { module = "org.testcontainers:kafka", version.ref = "test-containers-module" }
 
 # DATA FORMATS
 jackson-json = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
@@ -105,6 +112,10 @@ mongodb-driver-platform = { module = "org.mongodb:mongodb-driver-bom", version.r
 mongodb-driver-async = { module = "org.mongodb:mongodb-driver-reactivestreams", version.ref = "mongodb" }
 reactor = { module = "io.projectreactor:reactor-core", version.ref = "reactor" }
 
+# MESSAGE BROKERS
+rabbitmq = { module = "com.rabbitmq:amqp-client", version.ref = "rabbitmq" }
+kafka = { module = "org.apache.kafka:kafka-clients", version.ref = "kafka" }
+
 # MINECRAFT
 bukkit = { module = "org.spigotmc:spigot-api", version.ref = "bukkit" }
 folia = { module = "dev.folia:folia-api", version.ref = "folia" }
@@ -113,6 +124,7 @@ velocity = { module = "com.velocitypowered:velocity-api", version.ref = "velocit
 
 # PROJECT
 java-parser = { module = "com.github.javaparser:javaparser-symbol-solver-core", version.ref = "java-parser" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
 
 [bundles]
 # ANNOTATIONS

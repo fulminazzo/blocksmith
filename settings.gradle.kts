@@ -91,5 +91,27 @@ include(
     "data-starter:data-starter-testing"
 )
 
+// message-broker-starter
+include(
+    "message-broker-starter",
+
+    "message-broker-starter:message-broker-starter-base",
+
+    "message-broker-starter:message-broker-starter-memory",
+    "message-broker-starter:message-broker-starter-tcp",
+    "message-broker-starter:message-broker-starter-rabbitmq",
+    "message-broker-starter:message-broker-starter-redis",
+    "message-broker-starter:message-broker-starter-kafka",
+
+    "message-broker-starter:plugin-messaging",
+
+    "message-broker-starter:plugin-messaging:plugin-messaging-base",
+    "message-broker-starter:plugin-messaging:plugin-messaging-bukkit",
+    "message-broker-starter:plugin-messaging:plugin-messaging-bungeecord",
+    "message-broker-starter:plugin-messaging:plugin-messaging-velocity",
+
+    "message-broker-starter:message-broker-starter-testing"
+)
+
 // demo
 include("demo")

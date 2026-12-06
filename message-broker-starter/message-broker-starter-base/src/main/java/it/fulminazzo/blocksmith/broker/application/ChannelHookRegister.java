@@ -1,0 +1,33 @@
+package it.fulminazzo.blocksmith.broker.application;
+
+import it.fulminazzo.blocksmith.application.ExtensionAnnotationHook;
+import it.fulminazzo.blocksmith.application.register.CloseableNullableComponentHookRegister;
+import it.fulminazzo.blocksmith.broker.MessageBroker;
+import it.fulminazzo.blocksmith.broker.MessageChannelSettings;
+import org.jetbrains.annotations.NotNull;
+
+import java.lang.annotation.Annotation;
+
+/**
+ * Register for {@link Channel}.
+ *
+ * @see Channel
+ */
+public final class ChannelHookRegister implements CloseableNullableComponentHookRegister {
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    @Override
+    public @NotNull ExtensionAnnotationHook onStartup() {
+        return (context, component) -> {
+            MessageBroker messageBroker = component.getDependency(MessageBroker.class);
+            MessageChannelSettings settings = component.getDependency(MessageChannelSettings.class);
+            component.set(messageBroker.newChannel(settings));
+        };
+    }
+
+    @Override
+    public @NotNull Class<? extends Annotation> getAnnotationType() {
+        return Channel.class;
+    }
+
+}
