@@ -37,7 +37,13 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 tasks.shadowJar {
-    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    // The transformer must see every copy of these
+    filesMatching("META-INF/services/**") {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    }
+
     mergeServiceFiles()
 }
 
