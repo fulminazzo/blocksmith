@@ -38,6 +38,24 @@ public final class VelocityPluginGenerator extends PluginGenerator {
     }
 
     @Override
+    protected @NotNull PluginMetadata applicationToPluginMetadata(
+            @NotNull ApplicationMetadata applicationMetadata,
+            @NotNull JavaClass mainClass
+    ) {
+        return VelocityPluginMetadata.create(applicationMetadata, mainClass.toString());
+    }
+
+    @Override
+    protected @NotNull String descriptorFileName() {
+        return "velocity-plugin";
+    }
+
+    @Override
+    protected @NotNull ConfigurationFormat descriptorFileFormat() {
+        return ConfigurationFormat.JSON;
+    }
+
+    @Override
     protected @NotNull String initializeMainClass() {
         final JavaClass delegateApplication = JavaClass.fromString(IDelegateApplication.class.getName());
         final JavaClass platformApplication = getPlatformApplicationClass();
@@ -73,24 +91,6 @@ public final class VelocityPluginGenerator extends PluginGenerator {
                 Path.class.getName(),
                 Logger.class.getName()
         );
-    }
-
-    @Override
-    protected @NotNull PluginMetadata applicationToPluginMetadata(
-            @NotNull ApplicationMetadata applicationMetadata,
-            @NotNull JavaClass mainClass
-    ) {
-        return VelocityPluginMetadata.create(applicationMetadata, mainClass.toString());
-    }
-
-    @Override
-    protected @NotNull String descriptorFileName() {
-        return "velocity-plugin";
-    }
-
-    @Override
-    protected @NotNull ConfigurationFormat descriptorFileFormat() {
-        return ConfigurationFormat.JSON;
     }
 
     @Override

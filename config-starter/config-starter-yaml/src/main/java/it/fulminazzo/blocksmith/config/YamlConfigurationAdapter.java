@@ -32,8 +32,10 @@ import org.yaml.snakeyaml.parser.ParserImpl;
 import org.yaml.snakeyaml.reader.StreamReader;
 import org.yaml.snakeyaml.resolver.Resolver;
 
-import java.io.*;
-import java.nio.charset.StandardCharsets;
+import java.io.File;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -69,11 +71,11 @@ final class YamlConfigurationAdapter implements BaseConfigurationAdapter {
 
     @Override
     public @NotNull Map<@NotNull String, @NotNull List<@NotNull String>> loadComments(
-            final @NotNull InputStream stream
+            final @NotNull Reader input
     ) {
         final LoaderOptions options = new LoaderOptions().setProcessComments(true);
-        StreamReader reader = new StreamReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
-        Composer composer = new Composer(new ParserImpl(reader, options), new Resolver(), options);
+        StreamReader streamReader = new StreamReader(input);
+        Composer composer = new Composer(new ParserImpl(streamReader, options), new Resolver(), options);
         Node root = composer.getSingleNode();
         if (root instanceof MappingNode) return extractComments((MappingNode) root);
         else return Collections.emptyMap();
@@ -98,9 +100,9 @@ final class YamlConfigurationAdapter implements BaseConfigurationAdapter {
     }
 
     @Override
-    public <T> @NotNull T load(final @NotNull InputStream stream, final @NotNull Class<T> type) throws IOException {
+    public <T> @NotNull T load(final @NotNull Reader reader, final @NotNull Class<T> type) throws IOException {
         return ConfigUtils.checkMap(
-                delegate.load(stream, type),
+                delegate.load(reader, type),
                 YAML_NAMING_CONVENTION,
                 ConfigUtils.JAVA_NAMING_CONVENTION
         );
@@ -122,9 +124,9 @@ final class YamlConfigurationAdapter implements BaseConfigurationAdapter {
     }
 
     @Override
-    public <T> void store(final @NotNull OutputStream stream, final @NotNull T configuration) throws IOException {
+    public <T> void store(final @NotNull Writer writer, final @NotNull T configuration) throws IOException {
         delegate.store(
-                stream,
+                writer,
                 ConfigUtils.checkMap(configuration, ConfigUtils.JAVA_NAMING_CONVENTION, YAML_NAMING_CONVENTION)
         );
     }

@@ -7,10 +7,8 @@ import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
-import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -233,8 +231,9 @@ public abstract class PluginGenerator {
                     descriptorFileName() + "." + fileFormat.getFileExtension(),
                     originatingElement
             );
-            File file = Paths.get(resource.toUri()).toFile();
-            adapter.store(file, pluginMetadata);
+            try (Writer writer = resource.openWriter()) {
+                adapter.store(writer, pluginMetadata);
+            }
         } catch (FilerException e) {
             // Already created or user-provided, skip
         }

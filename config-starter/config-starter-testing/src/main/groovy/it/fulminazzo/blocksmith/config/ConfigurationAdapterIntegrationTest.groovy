@@ -27,7 +27,8 @@ abstract class ConfigurationAdapterIntegrationTest extends Specification {
         data << [
                 getFile('load').readLines().join('\n'),
                 getFile('load'),
-                new FileInputStream(getFile('load'))
+                new FileInputStream(getFile('load')),
+                new StringReader(getFile('load').text)
         ]
     }
 
@@ -47,7 +48,8 @@ abstract class ConfigurationAdapterIntegrationTest extends Specification {
         data << [
                 getFile('load').readLines().join('\n'),
                 getFile('load'),
-                new FileInputStream(getFile('load'))
+                new FileInputStream(getFile('load')),
+                new StringReader(getFile('load').text)
         ]
     }
 
@@ -94,6 +96,20 @@ abstract class ConfigurationAdapterIntegrationTest extends Specification {
 
         and:
         !stream.channel.open
+    }
+
+    def 'test that load correctly loads reader'() {
+        given:
+        def reader = new StringReader(getFile('load').text)
+
+        when:
+        def actual = adapter.load(reader, MockConfig)
+
+        then:
+        noExceptionThrown()
+
+        and:
+        actual == expectedConfig
     }
 
     def 'test that loadResource correctly loads resource'() {
@@ -168,6 +184,26 @@ abstract class ConfigurationAdapterIntegrationTest extends Specification {
 
         and:
         !output.channel.open
+    }
+
+    def 'test that store correctly writes to writer'() {
+        given:
+        def expected = (toml
+                ? expectedStoreLines.collect { it.startsWith('    ') ? it.trim() : it }
+                : expectedStoreLines
+        )
+
+        and:
+        def writer = new StringWriter()
+
+        when:
+        adapter.store(writer, new MockConfig())
+
+        then:
+        noExceptionThrown()
+
+        and:
+        writer.toString().readLines() == expected
     }
 
     def 'test that extractAndLoad does not overwrite file if existing'() {
