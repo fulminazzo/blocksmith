@@ -23,11 +23,11 @@ import java.io.IOException;
  *             "The IP address of the server to connect to.",
  *             "Must be a valid IPv4 address."
  *     })
- *     @IPv4(message = "Invalid IPv4 address specified for 'ip'")
+ *     @IPv4(exceptionMessage = "Invalid IPv4 address specified for 'ip'")
  *     public String ip = "127.0.0.1";
  *
  *     @Comment("The port on which the server is listening.")
- *     @Port(message = "Invalid port specified for 'port'")
+ *     @Port(exceptionMessage = "Invalid port specified for 'port'")
  *     public int port = 25565;
  *
  * }
