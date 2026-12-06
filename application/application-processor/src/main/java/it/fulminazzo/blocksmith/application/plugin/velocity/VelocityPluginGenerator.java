@@ -1,12 +1,17 @@
 package it.fulminazzo.blocksmith.application.plugin.velocity;
 
 import it.fulminazzo.blocksmith.application.ApplicationMetadata;
+import it.fulminazzo.blocksmith.application.IDelegateApplication;
 import it.fulminazzo.blocksmith.application.JavaClass;
 import it.fulminazzo.blocksmith.application.plugin.PluginGenerator;
 import it.fulminazzo.blocksmith.application.plugin.PluginMetadata;
 import it.fulminazzo.blocksmith.config.ConfigurationFormat;
 import org.jetbrains.annotations.NotNull;
+import org.slf4j.Logger;
 
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
 import javax.annotation.processing.Filer;
 import javax.lang.model.element.Element;
 
@@ -33,12 +38,38 @@ public final class VelocityPluginGenerator extends PluginGenerator {
     }
 
     @Override
-    protected @NotNull String initializeDelegateApplication() {
+    protected @NotNull String initializeMainClass() {
+        final JavaClass delegateApplication = JavaClass.fromString(IDelegateApplication.class.getName());
         final JavaClass platformApplication = getPlatformApplicationClass();
-        return String.format("new %1$s(\"%2$s\", \"%3$s\", this)",
-                platformApplication.getClassName(),
-                applicationMetadata.getName(),
-                applicationMetadata.getVersion()
+        final JavaClass pluginClass = getPlatformMainClass();
+        final JavaClass mainClass = applicationMetadata.getMainClass().impl();
+
+        return String.format(
+                "@Inject%n"
+                        + "public %1$s(%n"
+                        + "\tProxyServer server,%n"
+                        + "\tLogger logger,%n"
+                        + "\t@DataDirectory Path dataDirectory%n"
+                        + ") {%n"
+                        + "\tsuper(new %2$s(), server, logger, dataDirectory);%n"
+                        + "\t%3$s application = (%3$s) super.getApplication();%n"
+                        + "\tapplication.setDelegate(new %4$s());%n"
+                        + "}%n",
+                pluginClass.getClassName(),
+                mainClass.getClassName(),
+                delegateApplication.getClassName(),
+                platformApplication.getClassName()
+        );
+    }
+
+    @Override
+    protected @NotNull List<Object> additionalImports() {
+        return Arrays.asList(
+                "com.google.inject.Inject",
+                "com.velocitypowered.api.plugin.annotation.DataDirectory",
+                "com.velocitypowered.api.proxy.ProxyServer",
+                Path.class.getName(),
+                Logger.class.getName()
         );
     }
 
