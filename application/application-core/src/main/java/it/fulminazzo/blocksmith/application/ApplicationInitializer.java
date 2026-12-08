@@ -373,8 +373,8 @@ public final class ApplicationInitializer {
         Deque<Collection<ComponentNode>> levels = new ArrayDeque<>();
 
         for (Class<?> clazz = application.getClass();
-             clazz != null && !Object.class.equals(clazz);
-             clazz = clazz.getSuperclass())
+                clazz != null && !Object.class.equals(clazz);
+                clazz = clazz.getSuperclass())
             levels.addFirst(extractComponents(clazz, componentsMap));
 
         levels.forEach(nodes::addAll);
