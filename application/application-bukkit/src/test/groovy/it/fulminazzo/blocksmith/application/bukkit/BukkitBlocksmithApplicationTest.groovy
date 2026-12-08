@@ -138,6 +138,24 @@ class BukkitBlocksmithApplicationTest extends Specification {
         1 * logger.debug(_ as String) { it.is(exception) }
     }
 
+    def 'test that onDisable does not throw on shutdown failure'() {
+        given:
+        def exception = new ApplicationException('test')
+
+        and:
+        initializer.stop() >> { throw exception }
+
+        when:
+        plugin.onDisable()
+
+        then:
+        noExceptionThrown()
+
+        and:
+        1 * logger.error(_ as String, _, exception.message)
+        1 * logger.debug(_ as String) { it.is(exception) }
+    }
+
     def 'test that onDisable does not throw on Exception'() {
         given:
         def exception = new Exception('test')

@@ -120,9 +120,16 @@ public abstract class BukkitBlocksmithApplication extends JavaPlugin {
             initializer.stop();
         } catch (ApplicationException e) {
             Throwable[] suppressed = e.getSuppressed();
-            logger.error("{} errors occurred while disabling {}:", suppressed.length, application.getFullName());
-            for (Throwable throwable : suppressed)
-                logger.error(" - {}", ApplicationErrorDisplayer.describe(throwable));
+            if (suppressed.length > 0) {
+                logger.error("{} errors occurred while disabling {}:", suppressed.length, application.getFullName());
+                for (Throwable throwable : suppressed)
+                    logger.error(" - {}", ApplicationErrorDisplayer.describe(throwable));
+            } else
+                logger.error(
+                        "Could not cleanly shutdown {}: {}",
+                        application.getFullName(),
+                        ApplicationErrorDisplayer.describe(e)
+                );
             logger.debug("Shutdown failure details:", e);
         } catch (Exception e) {
             // normally, catching Exception is bad.
