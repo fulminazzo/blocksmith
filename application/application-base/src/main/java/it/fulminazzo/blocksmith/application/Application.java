@@ -1,5 +1,6 @@
 package it.fulminazzo.blocksmith.application;
 
+import it.fulminazzo.blocksmith.conversion.Convertible;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 
@@ -12,7 +13,7 @@ import java.util.Locale;
  * Custom applications should look for the {@code BlocksmithApplication} class
  * in the {@code application-core} module.
  */
-public interface Application {
+public interface Application extends Convertible {
 
     /**
      * Gets the full name of the application.

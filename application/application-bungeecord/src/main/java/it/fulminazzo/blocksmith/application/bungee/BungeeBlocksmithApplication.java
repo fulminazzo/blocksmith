@@ -4,6 +4,7 @@ import it.fulminazzo.blocksmith.application.ApplicationErrorDisplayer;
 import it.fulminazzo.blocksmith.application.ApplicationException;
 import it.fulminazzo.blocksmith.application.ApplicationInitializer;
 import it.fulminazzo.blocksmith.application.LifecycleApplication;
+import it.fulminazzo.blocksmith.conversion.Convertible;
 import lombok.AccessLevel;
 import lombok.Getter;
 import net.md_5.bungee.api.plugin.Plugin;
@@ -68,6 +69,7 @@ public abstract class BungeeBlocksmithApplication extends Plugin {
     public BungeeBlocksmithApplication(final @NotNull LifecycleApplication application) {
         this.application = application;
         this.initializer = new ApplicationInitializer(application);
+        Convertible.register(application.getClass(), Plugin.class, (f, a) -> this);
     }
 
     @Override

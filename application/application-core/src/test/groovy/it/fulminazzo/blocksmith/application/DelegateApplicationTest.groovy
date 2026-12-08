@@ -19,7 +19,7 @@ class DelegateApplicationTest extends Specification {
         1 * delegate."${method.name}"()
 
         where:
-        method << Application.methods
+        method << Application.methods.findAll { it.name != 'as' }
     }
 
     def 'test that BlocksmithApplication throws if delegate is not set'() {

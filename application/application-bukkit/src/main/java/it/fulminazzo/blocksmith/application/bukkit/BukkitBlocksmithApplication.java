@@ -4,8 +4,10 @@ import it.fulminazzo.blocksmith.application.ApplicationErrorDisplayer;
 import it.fulminazzo.blocksmith.application.ApplicationException;
 import it.fulminazzo.blocksmith.application.ApplicationInitializer;
 import it.fulminazzo.blocksmith.application.LifecycleApplication;
+import it.fulminazzo.blocksmith.conversion.Convertible;
 import lombok.AccessLevel;
 import lombok.Getter;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
@@ -68,6 +70,7 @@ public abstract class BukkitBlocksmithApplication extends JavaPlugin {
     public BukkitBlocksmithApplication(final @NotNull LifecycleApplication application) {
         this.application = application;
         this.initializer = new ApplicationInitializer(application);
+        Convertible.register(application.getClass(), Plugin.class, (f, a) -> this);
     }
 
     @Override

@@ -5,7 +5,9 @@ import it.fulminazzo.blocksmith.application.ApplicationInitializer
 import it.fulminazzo.blocksmith.application.LifecycleApplication
 import it.fulminazzo.blocksmith.reflect.Reflect
 import org.bukkit.Server
+import org.bukkit.plugin.Plugin
 import org.bukkit.plugin.PluginManager
+import org.bukkit.plugin.java.JavaPlugin
 import org.slf4j.Logger
 import spock.lang.Specification
 
@@ -18,7 +20,7 @@ class BukkitBlocksmithApplicationTest extends Specification {
 
     void setup() {
         logger = Mock(Logger)
-        application = Mock(LifecycleApplication)
+        application = Mock(LifecycleApplication) { it.as(_) >> { callRealMethod() } }
         initializer = Mock(ApplicationInitializer)
         pluginManager = Mock(PluginManager)
         plugin = Spy(BukkitBlocksmithApplication, constructorArgs : [application]) {
@@ -28,6 +30,17 @@ class BukkitBlocksmithApplicationTest extends Specification {
         application.logger >> logger
         Reflect.on(plugin).set('application', application)
         Reflect.on(plugin).set('initializer', initializer)
+    }
+
+    def 'test that Application.as #type returns plugin'() {
+        when:
+        def actual = application.as(type)
+
+        then:
+        actual == plugin
+
+        where:
+        type << [Plugin, JavaPlugin, BukkitBlocksmithApplication]
     }
 
     def 'test load, enable and disable cycle'() {
