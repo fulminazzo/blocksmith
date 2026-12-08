@@ -18,6 +18,9 @@ import java.lang.annotation.*;
  *     <li>{@code %shutdown_time%}: the time it took to shut down the application in seconds
  *     (only available at {@link BannerPhase#SHUTDOWN});</li>
  * </ul>
+ *
+ * @see BannerPhase
+ * @see BannerPlaceholder
  */
 @Documented
 @Target(ElementType.TYPE)

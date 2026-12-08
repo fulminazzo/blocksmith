@@ -41,7 +41,7 @@ class ApplicationInitializerFunctionalTest extends Specification {
         application.config != null
         application.database.connected
         application.enabled
-        1 * application.logger.info('ExampleApplication successfully started!')
+        1 * application.logger.info('ExampleApplication successfully started v1.0.0!')
 
         when:
         initializer.stop()

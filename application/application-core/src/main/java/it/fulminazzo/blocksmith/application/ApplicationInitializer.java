@@ -2,6 +2,7 @@ package it.fulminazzo.blocksmith.application;
 
 import it.fulminazzo.blocksmith.application.banner.BannerLines;
 import it.fulminazzo.blocksmith.application.banner.BannerPhase;
+import it.fulminazzo.blocksmith.application.banner.BannerPlaceholder;
 import it.fulminazzo.blocksmith.application.banner.BannerPrinter;
 import it.fulminazzo.blocksmith.application.dependency.ComponentDependency;
 import it.fulminazzo.blocksmith.application.dependency.ComponentNodeDependency;
@@ -204,6 +205,16 @@ public final class ApplicationInitializer {
     public void initialize() throws ApplicationException {
         checkState(ApplicationState.CREATED);
 
+        setState(ApplicationState.INITIALIZING);
+
+        final Map<String, ComponentNode> componentsMap = new HashMap<>();
+        Set<ComponentNode> components = extractComponents(componentsMap);
+
+        for (ComponentNode componentNode : componentsMap.values())
+            populateComponentDependencies(componentNode, componentsMap);
+
+        componentNodes.addAll(sortNodes(components));
+
         bannerPrinter
                 .setPlaceholder("name", application::getName)
                 .setPlaceholder("version", application::getVersion)
@@ -214,15 +225,7 @@ public final class ApplicationInitializer {
             for (BannerPhase bannerPhase : bannerLines.phases())
                 bannerPrinter.setLines(bannerPhase, lines);
         }
-
-        setState(ApplicationState.INITIALIZING);
-        final Map<String, ComponentNode> componentsMap = new HashMap<>();
-        Set<ComponentNode> components = extractComponents(componentsMap);
-
-        for (ComponentNode componentNode : componentsMap.values())
-            populateComponentDependencies(componentNode, componentsMap);
-
-        componentNodes.addAll(sortNodes(components));
+        extractPlaceholders();
 
         setState(ApplicationState.INITIALIZED);
     }
@@ -315,6 +318,32 @@ public final class ApplicationInitializer {
     }
 
     /**
+     * Extracts all the {@link BannerPlaceholder}s fields and methods from the {@link #application} class
+     * and its parents.
+     * <br>
+     * <b>Static</b> and <b>interface</b> components are <b>supported</b>.
+     */
+    void extractPlaceholders() {
+        Reflect reflect = Reflect.on(application);
+        for (Field field : reflect.getFields())
+            for (BannerPlaceholder placeholder : field.getAnnotationsByType(BannerPlaceholder.class))
+                for (BannerPhase phase : placeholder.phases())
+                    bannerPrinter.setPlaceholder(
+                            phase,
+                            placeholder.value(),
+                            () -> reflect.get(field).get()
+                    );
+        for (Method method : reflect.getMethods())
+            for (BannerPlaceholder placeholder : method.getAnnotationsByType(BannerPlaceholder.class))
+                for (BannerPhase phase : placeholder.phases())
+                    bannerPrinter.setPlaceholder(
+                            phase,
+                            placeholder.value(),
+                            () -> reflect.invoke(method).get()
+                    );
+    }
+
+    /**
      * Attempts to extract fields as components from the {@link #application} class and its parents.
      *
      * @return the extracted components (first sorted by the parents and then by the field name)
@@ -329,8 +358,8 @@ public final class ApplicationInitializer {
         Deque<Collection<ComponentNode>> levels = new ArrayDeque<>();
 
         for (Class<?> clazz = application.getClass();
-                clazz != null && !Object.class.equals(clazz);
-                clazz = clazz.getSuperclass())
+             clazz != null && !Object.class.equals(clazz);
+             clazz = clazz.getSuperclass())
             levels.addFirst(extractComponents(clazz, componentsMap));
 
         levels.forEach(nodes::addAll);

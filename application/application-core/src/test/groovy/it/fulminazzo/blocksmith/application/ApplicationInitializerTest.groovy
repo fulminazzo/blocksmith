@@ -6,6 +6,8 @@ import it.fulminazzo.blocksmith.application.annotation.ManyDependencies
 import it.fulminazzo.blocksmith.application.annotation.OneDependency
 import it.fulminazzo.blocksmith.application.banner.BannerLines
 import it.fulminazzo.blocksmith.application.banner.BannerPhase
+import it.fulminazzo.blocksmith.application.banner.BannerPlaceholder
+import it.fulminazzo.blocksmith.application.banner.BannerPrinter
 import it.fulminazzo.blocksmith.application.dependency.ComponentNodeDependency
 import it.fulminazzo.blocksmith.reflect.Reflect
 import org.slf4j.Logger
@@ -14,10 +16,15 @@ import spock.lang.Specification
 import java.lang.annotation.Annotation
 
 class ApplicationInitializerTest extends Specification {
-    private final Logger mockLogger = Mock(Logger)
-    private ApplicationInitializer initializer = new ApplicationInitializer(Mock(LifecycleApplication) {
-        it.logger >> mockLogger
-    })
+    private final LifecycleApplication application = Mock(LifecycleApplication) {
+        it.logger >> Mock(Logger)
+    }
+    private final BannerPrinter bannerPrinter = Mock(BannerPrinter)
+    private ApplicationInitializer initializer = new ApplicationInitializer(application)
+
+    void setup() {
+        Reflect.on(initializer).set('bannerPrinter', bannerPrinter)
+    }
 
     def 'test that stop suppresses application and component shutdown exceptions'() {
         given:
@@ -83,6 +90,21 @@ class ApplicationInitializerTest extends Specification {
                     .findAll { !s.contains(it) }
                     .collect { [ApplicationInitializer.getMethod(n), it] }
         }
+    }
+
+    def 'test that extractPlaceholders correctly adds banner placeholders'() {
+        given:
+        Reflect.on(initializer).set('application', new Base())
+
+        when:
+        initializer.extractPlaceholders()
+
+        then:
+        1 * bannerPrinter.setPlaceholder(BannerPhase.STARTUP, 'fieldName') { it.get() == 'John' }
+        1 * bannerPrinter.setPlaceholder(BannerPhase.STARTUP, 'methodName') { it.get() == 'John' }
+        1 * bannerPrinter.setPlaceholder(BannerPhase.INITIALIZATION, 'parentName') { it.get() == 'Steve' }
+        1 * bannerPrinter.setPlaceholder(BannerPhase.SHUTDOWN, 'interfaceName') { it.get() == 'Alex' }
+        1 * bannerPrinter.setPlaceholder(BannerPhase.SHUTDOWN, 'interfaceName') { it.get() == 'Alex' }
     }
 
     def 'test that extractComponents extracts components in correct order'() {
@@ -263,7 +285,7 @@ class ApplicationInitializerTest extends Specification {
         initializer.state = ApplicationState.STARTED
 
         then:
-        1 * mockLogger.info('Hello, World!')
+        1 * bannerPrinter.printLines(application.logger, BannerPhase.STARTUP)
 
         where:
         state                               | phase
@@ -280,7 +302,7 @@ class ApplicationInitializerTest extends Specification {
         initializer.state = state
 
         then:
-        0 * mockLogger.info('Hello, World!')
+        0 * bannerPrinter.printLines(_, _)
 
         where:
         state << ApplicationState.values().findAll {
@@ -440,21 +462,44 @@ class ApplicationInitializerTest extends Specification {
     @BannerLines(lines = 'Parent', phases = BannerPhase.STARTUP)
     static abstract class Parent implements ParentInterface {
 
+        @BannerPlaceholder(value = 'parentName', phases = BannerPhase.INITIALIZATION)
+        String PARENT_NAME = 'Steve'
+
     }
 
     @BannerLines(lines = 'Base interface parent', phases = BannerPhase.STARTUP)
     static interface BaseInterfaceParent {
+
+        @BannerPlaceholder(value = 'interfaceName', phases = BannerPhase.SHUTDOWN)
+        static String interfaceName() {
+            return 'Alex'
+        }
 
     }
 
     @BannerLines(lines = 'Base interface', phases = BannerPhase.STARTUP)
     static interface BaseInterface extends BaseInterfaceParent {
 
+        @BannerPlaceholder(value = 'interfaceName', phases = BannerPhase.SHUTDOWN)
+        String INTERFACE_NAME = 'Alex'
+
+
     }
 
     @BannerLines(lines = 'Base 1', phases = BannerPhase.STARTUP)
     @BannerLines(lines = 'Base 2', phases = BannerPhase.STARTUP)
-    final static class Base extends Parent implements BaseInterface {
+    final class Base extends Parent implements BaseInterface, LifecycleApplication {
+
+        @Delegate
+        LifecycleApplication delegate = application
+
+        @BannerPlaceholder(value = 'fieldName', phases = BannerPhase.STARTUP)
+        String fieldName = 'John'
+
+        @BannerPlaceholder(value = 'methodName', phases = BannerPhase.STARTUP)
+        String methodName() {
+            return 'John'
+        }
 
     }
 

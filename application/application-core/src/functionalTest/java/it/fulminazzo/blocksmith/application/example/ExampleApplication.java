@@ -2,6 +2,7 @@ package it.fulminazzo.blocksmith.application.example;
 
 import it.fulminazzo.blocksmith.application.banner.BannerLines;
 import it.fulminazzo.blocksmith.application.banner.BannerPhase;
+import it.fulminazzo.blocksmith.application.banner.BannerPlaceholder;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
@@ -9,10 +10,13 @@ import org.jetbrains.annotations.NotNull;
  * Mock class representing the entrypoint of the application.
  */
 @BannerLines(
-        lines = "%name% successfully started!",
+        lines = "%name% successfully started v%my_version%!",
         phases = BannerPhase.STARTUP
 )
 public final class ExampleApplication extends ConfiguredApplication {
+
+    @BannerPlaceholder("my_version")
+    static final String VERSION = "1.0.0";
 
     @Getter
     @DatabaseAnnotation(dependsOn = "config.database")
