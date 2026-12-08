@@ -1,5 +1,6 @@
 package it.fulminazzo.blocksmith.application
 
+import it.fulminazzo.blocksmith.application.banner.Banner
 import it.fulminazzo.blocksmith.application.plugin.PluginPlatform
 import spock.lang.Specification
 
@@ -259,6 +260,7 @@ class BlocksmithApplicationProcessorTest extends Specification {
                 it.toString() >> 'it.fulminazzo.TestPlugin'
             }
             it.enclosedElements >> []
+            it.getAnnotationsByType(Banner) >> ([] as Banner[])
         }
 
         when:
@@ -315,6 +317,7 @@ class BlocksmithApplicationProcessorTest extends Specification {
                 it.toString() >> 'it.fulminazzo.TestPlugin'
             }
             it.enclosedElements >> []
+            it.getAnnotationsByType(Banner) >> ([] as Banner[])
         }
 
         when:
