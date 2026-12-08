@@ -98,25 +98,11 @@ public abstract class VelocityBlocksmithApplication {
         this.server = server;
         this.logger = logger;
         this.dataDirectory = dataDirectory;
-
-        try {
-            initializer.initialize();
-        } catch (Exception e) {
-            // normally, catching Exception is bad.
-            // however, in this case, we want to catch all exceptions
-            // because we want to log them nicely and then fail the application
-            loadFailed = true;
-            logger.error(
-                    "Could not initialize {}: {}",
-                    application.getClass().getName(),
-                    ApplicationErrorDisplayer.describe(e)
-            );
-            logger.debug("Initialization failure details:", e);
-        }
     }
 
     @Subscribe
     public void on(final @NotNull ProxyInitializeEvent event) {
+        load();
         Logger logger = application.getLogger();
         if (loadFailed) {
             logger.error(
@@ -161,6 +147,26 @@ public abstract class VelocityBlocksmithApplication {
                     ApplicationErrorDisplayer.describe(e)
             );
             logger.debug("Shutdown failure details:", e);
+        }
+    }
+
+    /**
+     * Loads the application.
+     */
+    void load() {
+        try {
+            if (!initializer.isInitialized()) initializer.initialize();
+        } catch (Exception e) {
+            // normally, catching Exception is bad.
+            // however, in this case, we want to catch all exceptions
+            // because we want to log them nicely and then fail the application
+            loadFailed = true;
+            logger.error(
+                    "Could not initialize {}: {}",
+                    application.getClass().getName(),
+                    ApplicationErrorDisplayer.describe(e)
+            );
+            logger.debug("Initialization failure details:", e);
         }
     }
 

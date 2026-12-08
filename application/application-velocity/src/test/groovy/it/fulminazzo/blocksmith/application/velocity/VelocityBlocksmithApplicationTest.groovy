@@ -7,7 +7,6 @@ import it.fulminazzo.blocksmith.application.ApplicationException
 import it.fulminazzo.blocksmith.application.ApplicationInitializer
 import it.fulminazzo.blocksmith.application.DelegateApplication
 import it.fulminazzo.blocksmith.reflect.Reflect
-import org.mockito.Mockito
 import org.slf4j.Logger
 import spock.lang.Specification
 
@@ -62,19 +61,10 @@ class VelocityBlocksmithApplicationTest extends Specification {
     def 'test that plugin initialization does not throw, but proxy initialization does not continue enabling'() {
         given:
         def exception = new ApplicationException('test')
-        def construction = Mockito.mockConstruction(ApplicationInitializer) { mock, ctx ->
-            Mockito.doThrow(exception).when(mock).initialize()
-        }
+        initializer.initialize() >> { throw exception }
 
         when:
-        def plugin = new VelocityBlocksmithApplication(
-                application,
-                Mock(ProxyServer),
-                logger,
-                Path.of('build/resources/test')
-        ) {
-
-        }
+        plugin.load()
 
         then:
         noExceptionThrown()
@@ -91,10 +81,18 @@ class VelocityBlocksmithApplicationTest extends Specification {
 
         and:
         1 * logger.error(_ as String, _)
-        Mockito.verify(construction.constructed().first(), Mockito.never()).start()
+        0 * initializer.start()
+    }
 
-        cleanup:
-        construction?.close()
+    def 'test that plugin initialization does not occur if already initialized'() {
+        given:
+        initializer.initialized >> true
+
+        when:
+        plugin.load()
+
+        then:
+        0 * initializer.initialize()
     }
 
     def 'test that proxy initialization does not throw on ApplicationException'() {

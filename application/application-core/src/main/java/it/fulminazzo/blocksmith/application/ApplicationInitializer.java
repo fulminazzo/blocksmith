@@ -324,6 +324,15 @@ public final class ApplicationInitializer {
     }
 
     /**
+     * Checks if the application is initialized.
+     *
+     * @return {@code true} if the application is initialized, {@code false} otherwise
+     */
+    public boolean isInitialized() {
+        return state == ApplicationState.INITIALIZED;
+    }
+
+    /**
      * Extracts all the {@link BannerPlaceholder}s fields and methods from the {@link #application} class
      * and its parents.
      * <br>
