@@ -4,6 +4,7 @@ import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 
 import java.io.File;
+import java.util.Locale;
 
 /**
  * Represents an application instance managed by a host environment.
@@ -20,6 +21,16 @@ public interface Application {
      */
     default @NotNull String getFullName() {
         return String.format("%s v%s", getName(), getVersion());
+    }
+
+    /**
+     * Gets the name of the application in lower case.
+     * Mainly used for ID purposes.
+     *
+     * @return the name in lower case
+     */
+    default @NotNull String getLowerCaseName() {
+        return getName().toLowerCase(Locale.ROOT);
     }
 
     /**
