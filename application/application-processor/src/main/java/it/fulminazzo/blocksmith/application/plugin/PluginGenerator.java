@@ -220,10 +220,7 @@ public abstract class PluginGenerator {
         PluginMetadata pluginMetadata = applicationToPluginMetadata(applicationMetadata, getPlatformMainClass());
 
         ConfigurationFormat fileFormat = descriptorFileFormat();
-        ConfigurationAdapter adapter = ConfigurationAdapter.newAdapter(
-                logger,
-                fileFormat
-        );
+        ConfigurationAdapter adapter = ConfigurationAdapter.newAdapter(logger, fileFormat);
         try {
             FileObject resource = filer.createResource(
                     StandardLocation.CLASS_OUTPUT,

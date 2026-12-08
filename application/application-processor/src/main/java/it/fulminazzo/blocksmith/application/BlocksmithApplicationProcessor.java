@@ -80,6 +80,7 @@ public final class BlocksmithApplicationProcessor extends AbstractProcessor {
     @Override
     public synchronized void init(final @NotNull ProcessingEnvironment processingEnv) {
         super.init(processingEnv);
+        MessagerLogger.setMessager(processingEnv.getMessager());
         try {
             projectGroup = getOptionOrFail(processingEnv, PROJECT_GROUP);
             projectName = getOptionOrFail(processingEnv, PROJECT_NAME);
