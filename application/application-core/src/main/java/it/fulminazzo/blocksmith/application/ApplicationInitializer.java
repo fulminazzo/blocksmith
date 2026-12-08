@@ -1,5 +1,6 @@
 package it.fulminazzo.blocksmith.application;
 
+import it.fulminazzo.blocksmith.application.banner.BannerLines;
 import it.fulminazzo.blocksmith.application.banner.BannerPhase;
 import it.fulminazzo.blocksmith.application.banner.BannerPrinter;
 import it.fulminazzo.blocksmith.application.dependency.ComponentDependency;
@@ -208,6 +209,11 @@ public final class ApplicationInitializer {
                 .setPlaceholder("version", application::getVersion)
                 .setPlaceholder("directory", application.getDataFolder()::getPath);
         // TODO: startup time and shutdown time
+        for (BannerLines bannerLines : extractBannerLines(application.getClass())) {
+            List<String> lines = Arrays.asList(bannerLines.lines());
+            for (BannerPhase bannerPhase : bannerLines.phases())
+                bannerPrinter.setLines(bannerPhase, lines);
+        }
 
         setState(ApplicationState.INITIALIZING);
         final Map<String, ComponentNode> componentsMap = new HashMap<>();
@@ -322,7 +328,9 @@ public final class ApplicationInitializer {
 
         Deque<Collection<ComponentNode>> levels = new ArrayDeque<>();
 
-        for (Class<?> clazz = application.getClass(); !Object.class.equals(clazz); clazz = clazz.getSuperclass())
+        for (Class<?> clazz = application.getClass();
+                clazz != null && !Object.class.equals(clazz);
+                clazz = clazz.getSuperclass())
             levels.addFirst(extractComponents(clazz, componentsMap));
 
         levels.forEach(nodes::addAll);
@@ -432,6 +440,21 @@ public final class ApplicationInitializer {
                     state,
                     Arrays.stream(states).map(ApplicationState::name).collect(Collectors.joining(", "))
             );
+    }
+
+    /**
+     * Extracts {@link BannerLines} annotation from the given type, its superclasses and interfaces.
+     *
+     * @param type the type
+     * @return the banner lines (not repeated)
+     */
+    static @NotNull Set<BannerLines> extractBannerLines(final @NotNull Class<?> type) {
+        Set<BannerLines> bannerLines = new HashSet<>();
+        for (Class<?> clazz = type; clazz != null && !Object.class.equals(clazz); clazz = clazz.getSuperclass()) {
+            bannerLines.addAll(List.of(clazz.getAnnotationsByType(BannerLines.class)));
+            for (Class<?> i : clazz.getInterfaces()) bannerLines.addAll(extractBannerLines(i));
+        }
+        return bannerLines;
     }
 
     /**

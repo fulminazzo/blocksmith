@@ -4,6 +4,7 @@ import it.fulminazzo.blocksmith.application.annotation.Empty
 import it.fulminazzo.blocksmith.application.annotation.InvalidDependency
 import it.fulminazzo.blocksmith.application.annotation.ManyDependencies
 import it.fulminazzo.blocksmith.application.annotation.OneDependency
+import it.fulminazzo.blocksmith.application.banner.BannerLines
 import it.fulminazzo.blocksmith.application.banner.BannerPhase
 import it.fulminazzo.blocksmith.application.dependency.ComponentNodeDependency
 import it.fulminazzo.blocksmith.reflect.Reflect
@@ -287,6 +288,21 @@ class ApplicationInitializerTest extends Specification {
         }
     }
 
+    def 'test that extractBannerLines returns all banner lines'() {
+        when:
+        def actual = ApplicationInitializer.extractBannerLines(Base).collect { it.lines()[0] }
+
+        then:
+        actual.contains('Parent interface')
+        actual.contains('Parent')
+
+        and:
+        actual.contains('Base interface parent')
+        actual.contains('Base interface')
+        actual.contains('Base 1')
+        actual.contains('Base 2')
+    }
+
     def 'test that extractDependencies of #annotation returns #expected'() {
         given:
         def component = Mock(ApplicationComponent) {
@@ -414,6 +430,32 @@ class ApplicationInitializerTest extends Specification {
                 Reflect.on(MockApplication).getField(componentName),
                 Mock(LifecycleHooks)
         )
+    }
+
+    @BannerLines(lines = 'Parent interface', phases = BannerPhase.STARTUP)
+    static interface ParentInterface {
+
+    }
+
+    @BannerLines(lines = 'Parent', phases = BannerPhase.STARTUP)
+    static abstract class Parent implements ParentInterface {
+
+    }
+
+    @BannerLines(lines = 'Base interface parent', phases = BannerPhase.STARTUP)
+    static interface BaseInterfaceParent {
+
+    }
+
+    @BannerLines(lines = 'Base interface', phases = BannerPhase.STARTUP)
+    static interface BaseInterface extends BaseInterfaceParent {
+
+    }
+
+    @BannerLines(lines = 'Base 1', phases = BannerPhase.STARTUP)
+    @BannerLines(lines = 'Base 2', phases = BannerPhase.STARTUP)
+    final static class Base extends Parent implements BaseInterface {
+
     }
 
 }
