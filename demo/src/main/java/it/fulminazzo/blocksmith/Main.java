@@ -1,6 +1,8 @@
 package it.fulminazzo.blocksmith;
 
 import it.fulminazzo.blocksmith.application.BlocksmithApplication;
+import it.fulminazzo.blocksmith.application.banner.BannerLines;
+import it.fulminazzo.blocksmith.application.banner.BannerPhase;
 import it.fulminazzo.blocksmith.broker.AllMessageChannelSettings;
 import it.fulminazzo.blocksmith.broker.MessageBroker;
 import it.fulminazzo.blocksmith.broker.MessageChannel;
@@ -42,6 +44,10 @@ import java.util.UUID;
 @SuppressWarnings({"NotNullFieldNotInitialized", "NullableProblems", "FieldCanBeLocal", "unused"})
 @BlocksmithApplication
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@BannerLines(
+        lines = "%name% v%version% started in %startup_time%!",
+        phases = BannerPhase.STARTUP
+)
 public abstract class Main {
 
     @Getter
@@ -95,7 +101,11 @@ public abstract class Main {
      * Called upon plugin startup.
      */
     public void onStartup() {
-        getLogger().info("{} v{} successfully started!", config.getPluginName(), config.getConfigVersion());
+        getLogger().info(
+                "Successfully loaded configuration {} v{}!",
+                config.getPluginName(),
+                config.getConfigVersion()
+        );
 
         UUID uuid = UUID.nameUUIDFromBytes("Alex".getBytes(StandardCharsets.UTF_8));
         userRepository.findByIdOrCreate(
