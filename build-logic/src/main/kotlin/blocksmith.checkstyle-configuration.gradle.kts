@@ -7,7 +7,7 @@ plugins {
 }
 
 val buildLogic = gradle.includedBuild("build-logic")
-val checkstyleExtension: Configuration by configurations.creating
+val checkstyleExtension = configurations.create("checkstyleExtension")
 
 dependencies {
     checkstyleExtension(

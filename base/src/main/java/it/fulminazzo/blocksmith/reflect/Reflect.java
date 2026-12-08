@@ -65,7 +65,7 @@ import java.util.stream.Stream;
  *     reflect = reflect.get("name");
  *     // now reflect contains the string 'name'
  *
- *     // Set field value
+ *     // List field value
  *     reflect = reflect.set("name", "NewName");
  *
  *     // Get all fields and values
@@ -820,8 +820,10 @@ public class Reflect {
         while (objectClass != null) {
             fields.addAll(Arrays.asList(objectClass.getDeclaredFields()));
             Arrays.stream(objectClass.getInterfaces())
-                    .map(Class::getDeclaredFields)
-                    .flatMap(Arrays::stream)
+                    .map(Reflect::on)
+                    .map(Reflect::getFields)
+                    .flatMap(Collection::stream)
+                    .filter(f -> !fields.contains(f))
                     .forEach(fields::add);
             objectClass = objectClass.getSuperclass();
         }
@@ -1160,9 +1162,11 @@ public class Reflect {
             List<Method> list = sortMethods(Arrays.stream(objectClass.getDeclaredMethods()))
                     .collect(Collectors.toList());
             methods.addAll(list);
-            sortMethods(Arrays.stream(objectClass.getInterfaces())
-                    .map(Class::getDeclaredMethods)
-                    .flatMap(Arrays::stream))
+            Arrays.stream(objectClass.getInterfaces())
+                    .map(Reflect::on)
+                    .map(Reflect::getMethods)
+                    .flatMap(Collection::stream)
+                    .filter(m -> !methods.contains(m))
                     .forEach(methods::add);
             objectClass = objectClass.getSuperclass();
         }
@@ -1238,10 +1242,10 @@ public class Reflect {
      * @return the enum values
      * @throws ReflectException if the type is not an enum
      */
-    public <E extends Enum<E>> @NotNull Set<E> values() {
+    public <E extends Enum<E>> @NotNull List<E> values() {
         checkEnum();
         E[] values = invoke("values").get();
-        return new HashSet<>(Arrays.asList(values));
+        return Arrays.asList(values);
     }
 
     /**
