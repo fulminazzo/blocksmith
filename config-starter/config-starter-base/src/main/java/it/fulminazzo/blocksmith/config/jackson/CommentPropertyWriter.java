@@ -9,8 +9,11 @@ import org.jetbrains.annotations.NotNull;
 import java.io.IOException;
 
 /**
- * A special {@link BeanPropertyWriter} that supports
- * writing of comments for a property.
+ * A special {@link BeanPropertyWriter} that supports writing of comments for a property.
+ * <br>
+ * Used by {@link JacksonConfigurationAdapter} implementations to correctly write comments for configurations.
+ *
+ * @see JacksonConfigurationAdapter
  */
 public abstract class CommentPropertyWriter extends BeanPropertyWriter {
     private static final long serialVersionUID = -8517628066134376003L;

@@ -19,6 +19,8 @@ import java.util.HashSet;
 
 /**
  * A collection of utilities to work with {@link Config} objects.
+ * <br>
+ * Used internally to pretty format TOML configurations.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class NightConfigUtils {

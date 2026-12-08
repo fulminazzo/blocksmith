@@ -5,11 +5,16 @@ import lombok.EqualsAndHashCode;
 import lombok.Value;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.Reader;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Represents a key with comments.
+ * Identifies a key with its comments in a configuration file.
+ * <br>
+ * If the key had no comments, the {@link #comments} list will be empty (but never {@code null}).
+ *
+ * @see BaseConfigurationAdapter#loadWithComments(Reader)
  */
 @Value
 @AllArgsConstructor

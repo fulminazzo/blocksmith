@@ -25,6 +25,12 @@ import java.util.*;
  * A special implementation of {@link BaseConfigurationAdapter}
  * that uses the <a href="https://github.com/FasterXML/jackson">jackson project</a>
  * for serialization and deserialization.
+ * <br>
+ * Custom implementations may use this adapter as a delegate for implementing
+ * {@link it.fulminazzo.blocksmith.config.ConfigurationAdapter}s not provided by
+ * this library.
+ *
+ * @see it.fulminazzo.blocksmith.config.ConfigurationAdapter
  */
 @SuppressWarnings("unchecked")
 public final class JacksonConfigurationAdapter implements BaseConfigurationAdapter {

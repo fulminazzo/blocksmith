@@ -510,7 +510,6 @@ class ApplicationInitializerTest extends Specification {
         @BannerPlaceholder(value = 'interfaceName', phases = BannerPhase.SHUTDOWN)
         String INTERFACE_NAME = 'Alex'
 
-
     }
 
     @BannerLines(lines = 'Base 1', phases = BannerPhase.STARTUP)

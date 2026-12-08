@@ -1,11 +1,21 @@
 package it.fulminazzo.blocksmith.application
 
+import io.github.spannm.figlet4j.FigletFontRegistry
+import io.github.spannm.figlet4j.FigletRenderer
+import it.fulminazzo.blocksmith.application.banner.Banner
+import it.fulminazzo.blocksmith.application.banner.BannerLines
+import it.fulminazzo.blocksmith.application.banner.BannerPhase
 import spock.lang.Specification
 
 import javax.annotation.processing.Filer
 import javax.lang.model.element.*
 
 class MainClassGeneratorTest extends Specification {
+    private final MainClassGenerator generator = new MainClassGenerator(
+            JavaClass.fromString(getClass().name),
+            Mock(Element),
+            Mock(Filer)
+    )
 
     def 'test that extractMethodsToOverride excludes methods already implemented by the main class'() {
         given:
@@ -30,7 +40,6 @@ class MainClassGeneratorTest extends Specification {
                     it.modifiers >> []
                 }
         ]
-        def generator = new MainClassGenerator(JavaClass.fromString(getClass().name), Mock(Element), Mock(Filer))
 
         when:
         def methodsToOverride = generator.extractMethodsToOverride(mainClassElement)
@@ -39,6 +48,64 @@ class MainClassGeneratorTest extends Specification {
         methodsToOverride.collect {
             it.methodCode.readLines()[1].tokenize(' ')[-2].replace('()', '')
         }.toSet() == ['getVersion', 'getDataFolder', 'getLogger', 'getHost', 'onStartup', 'onShutdown'] as Set
+    }
+
+    def 'test that handleBanners returns correct code'() {
+        given:
+        def typeElement = Mock(TypeElement)
+        typeElement.getAnnotationsByType(Banner) >> ([Stub(Banner) {
+            it.font() >> '3d'
+            it.text() >> 'Hello, blocksmith!'
+            it.preLines() >> (['Hello'] as String[])
+            it.postLines() >> (['World'] as String[])
+        }] as Banner[])
+
+        and:
+        def imports = [].toSet()
+
+        when:
+        def result = generator.handleBanners(typeElement, imports)
+
+        then:
+        imports == [BannerLines.name, BannerPhase.name].toSet()
+
+        and:
+        result == """@${BannerLines.simpleName}(
+\tlines = {
+\t\t"Hello",
+${renderer.render('Hello, blocksmith!')
+                .split('\n')
+                .collect { it -> "\t\t\"$it\"" }
+                .join(',\n')
+        },
+\t\t"World"
+\t},
+\tphases = ${BannerPhase.simpleName}.${BannerPhase.INITIALIZATION.name()}
+)
+"""
+    }
+
+    def 'test that getBannerLines correctly returns lines'() {
+        given:
+        def banner = Stub(Banner) {
+            it.font() >> '3d'
+            it.text() >> 'Hello, blocksmith!'
+            it.preLines() >> (['Hello'] as String[])
+            it.postLines() >> (['World'] as String[])
+        }
+
+        and:
+        def expected = [
+                'Hello',
+                *renderer.render('Hello, blocksmith!').split('\n'),
+                'World'
+        ]
+
+        when:
+        def lines = generator.getBannerLines(banner)
+
+        then:
+        lines == expected
     }
 
     def 'test that from creates an overridden getName method'() {
@@ -116,6 +183,13 @@ class MainClassGeneratorTest extends Specification {
         then:
         def exception = thrown(UnsupportedOperationException)
         exception.message == "Unsupported return type 'java.util.List<java.lang.String>' in method: withUnsupportedReturnType "
+    }
+
+    static FigletRenderer getRenderer() {
+        def font = FigletFontRegistry.loadFont('3d')
+        def renderer = new FigletRenderer(font)
+        renderer.strict = false
+        return renderer
     }
 
     private interface Methods {
