@@ -14,9 +14,7 @@ import java.lang.annotation.*;
  *     <li>{@code %version%}: the version of the application ({@link Application#getVersion()});</li>
  *     <li>{@code %directory%}: the path to the directory of the application ({@link Application#getDataFolder()});</li>
  *     <li>{@code %startup_time%}: the time it took to start the application in seconds
- *     (only available at {@link BannerPhase#STARTUP});</li>
- *     <li>{@code %shutdown_time%}: the time it took to shut down the application in seconds
- *     (only available at {@link BannerPhase#SHUTDOWN});</li>
+ *     (only available at {@link BannerPhase#STARTUP}).</li>
  * </ul>
  *
  * @see BannerPhase

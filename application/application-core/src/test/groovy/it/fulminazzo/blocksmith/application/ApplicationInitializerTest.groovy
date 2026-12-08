@@ -412,6 +412,33 @@ class ApplicationInitializerTest extends Specification {
         e.message ==~ /.*Circular dependency.*'database'.*/
     }
 
+    def 'test that formatMillis of #time returns #expected'() {
+        expect:
+        ApplicationInitializer.formatMillis(time) == expected
+
+        where:
+        time  || expected
+        -1    || 'N/A'
+        0     || '0s'
+        1     || '0.001s'
+        10    || '0.01s'
+        11    || '0.011s'
+        100   || '0.100s'
+        101   || '0.101s'
+        1000  || '1s'
+        1001  || '1.001s'
+        1010  || '1.01s'
+        1011  || '1.011s'
+        1100  || '1.100s'
+        1101  || '1.101s'
+        60000 || '60s'
+        60001 || '60.001s'
+        60010 || '60.01s'
+        60011 || '60.011s'
+        60100 || '60.100s'
+        60101 || '60.101s'
+    }
+
     def 'test that addComponentDependency of a circular dependency throws ApplicationException'() {
         given:
         def node = createNode('database')

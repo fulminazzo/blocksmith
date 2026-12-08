@@ -179,6 +179,8 @@ public final class ApplicationInitializer {
 
     @NotNull ApplicationState state = ApplicationState.CREATED;
 
+    long startupTime = -1;
+
     /**
      * Instantiates a new Application initializer.
      *
@@ -218,8 +220,8 @@ public final class ApplicationInitializer {
         bannerPrinter
                 .setPlaceholder("name", application::getName)
                 .setPlaceholder("version", application::getVersion)
-                .setPlaceholder("directory", application.getDataFolder()::getPath);
-        // TODO: startup time and shutdown time
+                .setPlaceholder("directory", application.getDataFolder()::getPath)
+                .setPlaceholder("startup_time", () -> formatMillis(startupTime));
         for (BannerLines bannerLines : extractBannerLines(application.getClass())) {
             List<String> lines = Arrays.asList(bannerLines.lines());
             for (BannerPhase bannerPhase : bannerLines.phases())
@@ -243,6 +245,8 @@ public final class ApplicationInitializer {
     public void start() throws ApplicationException {
         checkState(ApplicationState.INITIALIZED);
 
+        final long startTime = System.currentTimeMillis();
+
         setState(ApplicationState.LOADING_COMPONENTS);
         ApplicationContext context = new ApplicationContext(application, new HashMap<>());
         for (ComponentNode componentNode : componentNodes) {
@@ -254,6 +258,8 @@ public final class ApplicationInitializer {
 
         setState(ApplicationState.STARTING);
         application.onStartup();
+
+        startupTime = System.currentTimeMillis() - startTime;
 
         setState(ApplicationState.STARTED);
     }
@@ -555,6 +561,24 @@ public final class ApplicationInitializer {
         nodes.forEach(n -> nodeStates.put(n, VisitState.WHITE));
         for (ComponentNode node : nodes) sortSingleNode(nodeStates, sortedNodes, node);
         return sortedNodes;
+    }
+
+    /**
+     * Formats the given time.
+     *
+     * @param time the time (in milliseconds)
+     * @return the time (in {@code seconds.milliseconds})
+     */
+    static @NotNull String formatMillis(final long time) {
+        if (time < 0) return "N/A";
+        long seconds = time / 1000;
+        int millis = (int) (time % 1000);
+        if (millis == 0) return seconds + "s";
+
+        String frac = String.format("%03d", millis);
+        if (millis % 10 == 0 && millis % 100 != 0)
+            frac = frac.substring(0, 2);
+        return seconds + "." + frac + "s";
     }
 
     /**

@@ -10,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
  * Mock class representing the entrypoint of the application.
  */
 @BannerLines(
-        lines = "%name% successfully started v%my_version%!",
+        lines = "%name% successfully started v%my_version% in %startup_time%!",
         phases = BannerPhase.STARTUP
 )
 public final class ExampleApplication extends ConfiguredApplication {

@@ -14,11 +14,16 @@ class BannerPrinterTest extends Specification {
     def 'test that logger correctly prints formatted lines'() {
         when:
         printer
-                .setPlaceholder('who', () -> 'World')
+                .setPlaceholder('who', () -> replacement)
                 .printLines(logger, BannerPhase.STARTUP)
 
         then:
-        1 * logger.info('Hello, World!')
+        1 * logger.info(expected)
+
+        where:
+        replacement || expected
+        'World'     || 'Hello, World!'
+        null        || 'Hello, null!'
     }
 
     def 'test that logger prints without parsing placeholders if no placeholder is set'() {
