@@ -38,4 +38,18 @@ class ConvertibleIntegrationTest extends Specification {
         type << [Person, Convertible, Object]
     }
 
+    def 'step 4: test that convert can convert to #type when only interface is registered'() {
+        given:
+        Convertible.register(Person, Entity, (p, a) -> new User(p.name(), p.age()))
+
+        when:
+        def actual = convertible.as(type)
+
+        then:
+        actual == new User(convertible.name(), convertible.age())
+
+        where:
+        type << [User, Entity]
+    }
+
 }
