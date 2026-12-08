@@ -184,11 +184,7 @@ public final class ApplicationInitializer {
      */
     public ApplicationInitializer(final @NotNull LifecycleApplication application) {
         this.application = application;
-        this.bannerPrinter = new BannerPrinter()
-                .setPlaceholder("name", application::getName)
-                .setPlaceholder("version", application::getVersion)
-                .setPlaceholder("directory", application.getDataFolder()::getPath);
-        // TODO: startup time and shutdown time
+        this.bannerPrinter = new BannerPrinter();
     }
 
     /**
@@ -206,6 +202,12 @@ public final class ApplicationInitializer {
      */
     public void initialize() throws ApplicationException {
         checkState(ApplicationState.CREATED);
+
+        bannerPrinter
+                .setPlaceholder("name", application::getName)
+                .setPlaceholder("version", application::getVersion)
+                .setPlaceholder("directory", application.getDataFolder()::getPath);
+        // TODO: startup time and shutdown time
 
         setState(ApplicationState.INITIALIZING);
         final Map<String, ComponentNode> componentsMap = new HashMap<>();
