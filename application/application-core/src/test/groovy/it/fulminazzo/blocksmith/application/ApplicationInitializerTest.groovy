@@ -14,24 +14,20 @@ import java.lang.annotation.Annotation
 
 class ApplicationInitializerTest extends Specification {
     private final Logger mockLogger = Mock(Logger)
-    private final LifecycleApplication application = Mock(LifecycleApplication) {
-        it.name >> 'TestApplication'
-        it.version >> '1.0'
-        it.dataFolder >> new File('build/resources/test')
+    private ApplicationInitializer initializer = new ApplicationInitializer(Mock(LifecycleApplication) {
         it.logger >> mockLogger
-    }
-    private ApplicationInitializer initializer = new ApplicationInitializer(this.application)
+    })
 
     def 'test that stop suppresses application and component shutdown exceptions'() {
         given:
         def applicationException = new ApplicationException('application shutdown failed')
         def componentException = new ApplicationException('component shutdown failed')
+        def application = Mock(LifecycleApplication) {
+            onShutdown() >> { throw applicationException }
+        }
 
         and:
-        this.application.onShutdown() >> { throw applicationException }
-
-        and:
-        def componentApplication = mockApplication
+        def componentApplication = new MockApplication()
         def componentNode = new ComponentNode(
                 componentApplication,
                 Mock(Annotation),
@@ -40,7 +36,7 @@ class ApplicationInitializerTest extends Specification {
         )
 
         and:
-        initializer = new ApplicationInitializer(this.application)
+        initializer = new ApplicationInitializer(application)
         initializer.state = ApplicationState.STARTED
         initializer.initializedComponentNodes.add(componentNode)
 
@@ -54,14 +50,15 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that stop does not call application shutdown before application is started'() {
         given:
-        initializer = new ApplicationInitializer(this.application)
+        def application = Mock(LifecycleApplication)
+        initializer = new ApplicationInitializer(application)
         initializer.state = ApplicationState.LOADING_COMPONENTS
 
         when:
         initializer.stop()
 
         then:
-        0 * this.application.onShutdown()
+        0 * application.onShutdown()
         initializer.state == ApplicationState.INITIALIZED
     }
 
@@ -89,7 +86,7 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that extractComponents extracts components in correct order'() {
         given:
-        def initializer = new ApplicationInitializer(mockApplication)
+        def initializer = new ApplicationInitializer(new MockApplication())
 
         and:
         final componentsMap = [:]
@@ -112,11 +109,7 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that extractComponents of multiply annotated components throws ApplicationException'() {
         given:
-        def application = new DualAnnotatedFieldApplication()
-        application.delegate = this.application
-
-        and:
-        def initializer = new ApplicationInitializer(application)
+        def initializer = new ApplicationInitializer(new DualAnnotatedFieldApplication())
 
         when:
         initializer.extractComponents([:])
@@ -128,11 +121,7 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that extractComponents of repeated component names throws ApplicationException'() {
         given:
-        def application = new RepeatedFieldApplication()
-        application.delegate = this.application
-
-        and:
-        def initializer = new ApplicationInitializer(application)
+        def initializer = new ApplicationInitializer(new RepeatedFieldApplication())
 
         when:
         initializer.extractComponents([:])
@@ -161,7 +150,7 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that populateComponentDependencies correctly adds dependencies paths and names'() {
         given:
-        final application = mockApplication
+        final application = new MockApplication()
         application.config = new MockConfig()
 
         and:
@@ -209,7 +198,7 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that populateComponentDependencies does not throw when dependency is a valid field or method'() {
         given:
-        final application = mockApplication
+        final application = new MockApplication()
         application.config = new MockConfig()
 
         and:
@@ -241,7 +230,7 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that populateComponentDependencies throws when dependency is not present in components map and is not a valid field or method'() {
         given:
-        final application = mockApplication
+        final application = new MockApplication()
         application.config = new MockConfig()
 
         and:
@@ -338,7 +327,7 @@ class ApplicationInitializerTest extends Specification {
         final path = 'config.section.server.ip'
 
         and:
-        def application = mockApplication
+        def application = new MockApplication()
         application.config = new MockConfig()
         def target = createNode(application, 'database')
         target.addDependency(path, new ComponentNodeDependency(
@@ -412,14 +401,8 @@ class ApplicationInitializerTest extends Specification {
         e.message ==~ /.*'missing'.*/
     }
 
-    MockApplication getMockApplication() {
-        def application = new MockApplication()
-        application.delegate = this.application
-        return application
-    }
-
     ComponentNode createNode(final String componentName) {
-        def application = mockApplication
+        def application = new MockApplication()
         application.config = new MockConfig()
         return createNode(application, componentName)
     }

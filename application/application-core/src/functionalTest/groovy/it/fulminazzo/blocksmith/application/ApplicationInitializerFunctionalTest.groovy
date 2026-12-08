@@ -12,7 +12,7 @@ import spock.lang.Specification
 @Slf4j
 class ApplicationInitializerFunctionalTest extends Specification {
     private final LifecycleApplication application = new ExampleApplication()
-    private ApplicationInitializer initializer
+    private final ApplicationInitializer initializer = new ApplicationInitializer(application)
 
     void setup() {
         application.delegate = Mock(LifecycleApplication) {
@@ -21,8 +21,6 @@ class ApplicationInitializerFunctionalTest extends Specification {
             it.dataFolder >> new File('data')
             it.logger >> log
         }
-
-        initializer = new ApplicationInitializer(application)
     }
 
     def 'test full initialize start-stop cycle'() {
