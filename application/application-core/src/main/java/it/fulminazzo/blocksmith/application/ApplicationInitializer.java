@@ -221,7 +221,7 @@ public final class ApplicationInitializer {
                 .setPlaceholder("name", application::getName)
                 .setPlaceholder("version", application::getVersion)
                 .setPlaceholder("directory", application.getDataFolder()::getPath)
-                .setPlaceholder("startup_time", () -> formatMillis(startupTime));
+                .setPlaceholder(BannerPhase.STARTUP, "startup_time", () -> formatMillis(startupTime));
         for (BannerLines bannerLines : extractBannerLines(application.getClass())) {
             List<String> lines = Arrays.asList(bannerLines.lines());
             for (BannerPhase bannerPhase : bannerLines.phases())
@@ -573,12 +573,12 @@ public final class ApplicationInitializer {
         if (time < 0) return "N/A";
         long seconds = time / 1000;
         int millis = (int) (time % 1000);
-        if (millis == 0) return seconds + "s";
+        if (millis == 0) return String.valueOf(seconds);
 
         String frac = String.format("%03d", millis);
         if (millis % 10 == 0 && millis % 100 != 0)
             frac = frac.substring(0, 2);
-        return seconds + "." + frac + "s";
+        return seconds + "." + frac;
     }
 
     /**
