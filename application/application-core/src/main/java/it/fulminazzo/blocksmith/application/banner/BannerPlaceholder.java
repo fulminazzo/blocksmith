@@ -16,7 +16,7 @@ import java.lang.annotation.*;
  *     lines = "Hello, my name is %name%!",
  *     phases = BannerPhase.INITIALIZATION
  * )
- * public class Application {
+ * public class MyApplication {
  *
  *     @BannerPlaceholder("name")
  *     private String name = "John";

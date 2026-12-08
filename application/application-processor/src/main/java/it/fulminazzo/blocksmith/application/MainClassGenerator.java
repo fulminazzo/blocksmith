@@ -1,5 +1,11 @@
 package it.fulminazzo.blocksmith.application;
 
+import io.github.spannm.figlet4j.FigletFont;
+import io.github.spannm.figlet4j.FigletFontRegistry;
+import io.github.spannm.figlet4j.FigletRenderer;
+import it.fulminazzo.blocksmith.application.banner.Banner;
+import it.fulminazzo.blocksmith.application.banner.BannerLines;
+import it.fulminazzo.blocksmith.application.banner.BannerPhase;
 import it.fulminazzo.blocksmith.reflect.Reflect;
 import lombok.RequiredArgsConstructor;
 import lombok.Value;
@@ -44,6 +50,8 @@ final class MainClassGenerator {
                 application.toString()
         ));
 
+        String annotationsCode = handleBanners(mainClassElement, imports);
+
         Set<OverrideMethod> methodsToOverride = extractMethodsToOverride(mainClassElement);
         methodsToOverride.forEach(m -> imports.addAll(m.getImportPaths()));
 
@@ -60,9 +68,10 @@ final class MainClassGenerator {
             for (String importPath : imports) {
                 writer.write("import " + importPath + ";\n");
             }
+            writer.write("\n");
+            writer.write(annotationsCode);
             writer.write(String.format(
-                    "%n"
-                            + "public final class %1$s extends %2$s implements %3$s {%n"
+                    "public final class %1$s extends %2$s implements %3$s {%n"
                             + "\tprivate %4$s delegate;%n"
                             + "%n"
                             + "\tpublic void setDelegate(final %4$s delegate) {%n"
@@ -105,6 +114,63 @@ final class MainClassGenerator {
             ));
 
         return methodsToOverride;
+    }
+
+    /**
+     * Handles any {@link Banner} annotation found on the type.
+     *
+     * @param typeElement the type
+     * @param imports     the imports to add, necessary for the correct banner functioning
+     * @return the annotations code
+     */
+    @NotNull String handleBanners(
+            final @NotNull TypeElement typeElement,
+            final @NotNull Set<String> imports
+    ) {
+        Banner[] banners = typeElement.getAnnotationsByType(Banner.class);
+        if (banners.length == 0) return "";
+
+        final JavaClass bannerLines = JavaClass.fromString(BannerLines.class.getName());
+        final JavaClass bannerPhase = JavaClass.fromString(BannerPhase.class.getName());
+        imports.add(bannerLines.toString());
+        imports.add(bannerPhase.toString());
+
+        final StringBuilder annotationsCode = new StringBuilder();
+        for (Banner banner : banners) {
+            final List<String> lines = getBannerLines(banner);
+            annotationsCode.append("@").append(bannerLines.getClassName()).append("(\n")
+                    .append("\tlines = {\n");
+            for (int i = 0; i < lines.size(); i++) {
+                String line = lines.get(i);
+                annotationsCode.append("\t\t\"").append(line).append("\"");
+                if (i != lines.size() - 1) annotationsCode.append(",");
+                annotationsCode.append("\n");
+            }
+            annotationsCode.append("\t},\n")
+                    .append("\tphases = ")
+                    .append(bannerPhase.getClassName())
+                    .append(".")
+                    .append(banner.phase().name())
+                    .append("\n)\n");
+        }
+
+        return annotationsCode.toString();
+    }
+
+    /**
+     * Generates a list of lines from the given banner.
+     *
+     * @param banner the banner to generate lines from
+     * @return the lines
+     */
+    @NotNull List<String> getBannerLines(final @NotNull Banner banner) {
+        final FigletFont font = FigletFontRegistry.loadFont(banner.font());
+        final FigletRenderer renderer = new FigletRenderer(font).setStrict(false);
+
+        List<String> lines = new ArrayList<>(List.of(banner.preLines()));
+        lines.addAll(List.of(renderer.render(banner.text()).split("\n")));
+        lines.addAll(List.of(banner.postLines()));
+        return lines;
     }
 
     @Value

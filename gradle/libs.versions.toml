@@ -32,6 +32,7 @@ velocity = "3.0.0-SNAPSHOT"
 
 # PROJECT
 java-parser = "3.28.0"
+figlet = "1.2.0"
 
 [libraries]
 checkstyle = { module = "com.puppycrawl.tools:checkstyle", version.ref = "checkstyle" }
@@ -69,6 +70,8 @@ velocity = { module = "com.velocitypowered:velocity-api", version.ref = "velocit
 
 # PROJECT
 java-parser = { module = "com.github.javaparser:javaparser-symbol-solver-core", version.ref = "java-parser" }
+figlet = { module = "io.github.spannm:figlet4j", version.ref = "figlet" }
+figlet-fonts = { module = "io.github.spannm:figlet-fonts-xero", version.ref = "figlet" }
 
 [bundles]
 # ANNOTATIONS
@@ -82,6 +85,9 @@ test-framework = ["spock-core", "mockito"]
 
 # DATA FORMATS
 toml = ["jackson-toml", "night-config-toml"]
+
+# PROJECT
+figlet = ["figlet", "figlet-fonts"]
 
 [plugins]
 buildconfig = { id = "com.github.gmazzo.buildconfig", version.ref = "buildconfig" }
