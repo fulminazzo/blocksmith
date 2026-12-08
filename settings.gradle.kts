@@ -35,6 +35,9 @@ include(
     "base:testing"
 )
 
+// validation-starter
+include("validation-starter")
+
 // application
 include(
     "application",
@@ -44,5 +47,23 @@ include(
 
     "application:application-bukkit",
     "application:application-bungeecord",
-    "application:application-velocity"
+    "application:application-velocity",
+
+    "application:application-processor"
+)
+
+// config-starter
+include(
+    "config-starter",
+
+    "config-starter:config-starter-base",
+
+    "config-starter:config-starter-json",
+    "config-starter:config-starter-properties",
+    "config-starter:config-starter-toml",
+    "config-starter:config-starter-xml",
+    "config-starter:config-starter-yaml",
+
+    "config-starter:config-starter-testing",
+    "config-starter:config-starter-generator"
 )

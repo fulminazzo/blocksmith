@@ -1,0 +1,61 @@
+package it.fulminazzo.blocksmith.application.plugin.bungee
+
+import groovy.util.logging.Slf4j
+import it.fulminazzo.blocksmith.application.ApplicationMetadata
+import it.fulminazzo.blocksmith.application.IntegrationTestUtils
+import it.fulminazzo.blocksmith.application.JavaClass
+import it.fulminazzo.blocksmith.config.ConfigurationAdapter
+import it.fulminazzo.blocksmith.config.ConfigurationFormat
+import it.fulminazzo.blocksmith.plugingenerator.FulminazzoApplication
+import spock.lang.Specification
+
+@Slf4j
+class BungeePluginGeneratorIntegrationTest extends Specification {
+
+    def 'test that generator correctly creates descriptor and main class files'() {
+        given:
+        def mainClass = JavaClass.fromString(FulminazzoApplication.name)
+        def applicationMetadata = ApplicationMetadata.builder()
+                .name('FulminazzoPlugin')
+                .version('1.0')
+                .description('A Fulminazzo plugin')
+                .authors(['Fulminazzo'].toSet())
+                .website('https://fulminazzo.it')
+                .mainClass(mainClass)
+                .dependencies(['DeluxeChat'].toSet())
+                .optionalDependencies(['ViaVersion'].toSet())
+                .build()
+        def expectedClassName = 'it.fulminazzo.blocksmith.plugingenerator.BungeeFulminazzoApplication'
+
+        and:
+        def generatedSources = new File('build/resources/integrationTest/generated/bungee-plugin-generator')
+        if (generatedSources.exists()) generatedSources.deleteDir()
+        generatedSources.mkdirs()
+
+        and:
+        def descriptorFile = new File(generatedSources, 'bungee.yml')
+        def classFile = new File(generatedSources, "${expectedClassName.replace('.', File.separator)}.java")
+
+        expect:
+        IntegrationTestUtils.callPluginGeneratorCompileTask(generatedSources, mainClass) { e, f ->
+            return new BungeePluginGenerator(applicationMetadata, e, f)
+        }
+
+        and:
+        descriptorFile.exists()
+        def adapter = ConfigurationAdapter.newAdapter(log, ConfigurationFormat.YAML)
+        def pluginMetadata = adapter.load(descriptorFile, Map)
+        pluginMetadata != null
+        pluginMetadata['name'] == applicationMetadata.name
+        pluginMetadata['version'] == applicationMetadata.version
+        pluginMetadata['description'] == applicationMetadata.description
+        pluginMetadata['main'] == expectedClassName
+        pluginMetadata['author'] == applicationMetadata.authors[0]
+        pluginMetadata['depends'] == applicationMetadata.dependencies.toList()
+        pluginMetadata['softdepends'] == applicationMetadata.optionalDependencies.toList()
+
+        and:
+        classFile.exists()
+    }
+
+}
