@@ -1,5 +1,6 @@
 package it.fulminazzo.blocksmith.application
 
+import groovy.util.logging.Slf4j
 import it.fulminazzo.blocksmith.application.dependency.ComponentNodeDependency
 import it.fulminazzo.blocksmith.application.example.ConfigAnnotation
 import it.fulminazzo.blocksmith.application.example.ConfiguredApplication
@@ -8,9 +9,21 @@ import it.fulminazzo.blocksmith.application.example.ExampleApplication
 import it.fulminazzo.blocksmith.reflect.Reflect
 import spock.lang.Specification
 
+@Slf4j
 class ApplicationInitializerFunctionalTest extends Specification {
     private final LifecycleApplication application = new ExampleApplication()
-    private final ApplicationInitializer initializer = new ApplicationInitializer(application)
+    private ApplicationInitializer initializer
+
+    void setup() {
+        application.delegate = Mock(LifecycleApplication) {
+            it.name >> 'ExampleApplication'
+            it.version >> '1.0.0'
+            it.dataFolder >> new File('data')
+            it.logger >> log
+        }
+
+        initializer = new ApplicationInitializer(application)
+    }
 
     def 'test full initialize start-stop cycle'() {
         when:

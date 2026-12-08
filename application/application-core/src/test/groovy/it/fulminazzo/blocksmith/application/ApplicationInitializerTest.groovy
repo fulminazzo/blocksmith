@@ -4,25 +4,34 @@ import it.fulminazzo.blocksmith.application.annotation.Empty
 import it.fulminazzo.blocksmith.application.annotation.InvalidDependency
 import it.fulminazzo.blocksmith.application.annotation.ManyDependencies
 import it.fulminazzo.blocksmith.application.annotation.OneDependency
+import it.fulminazzo.blocksmith.application.banner.BannerPhase
 import it.fulminazzo.blocksmith.application.dependency.ComponentNodeDependency
 import it.fulminazzo.blocksmith.reflect.Reflect
+import org.slf4j.Logger
 import spock.lang.Specification
 
 import java.lang.annotation.Annotation
 
 class ApplicationInitializerTest extends Specification {
-    private ApplicationInitializer initializer = new ApplicationInitializer(Mock(LifecycleApplication))
+    private final Logger mockLogger = Mock(Logger)
+    private final LifecycleApplication application = Mock(LifecycleApplication) {
+        it.name >> 'TestApplication'
+        it.version >> '1.0'
+        it.dataFolder >> new File('build/resources/test')
+        it.logger >> mockLogger
+    }
+    private ApplicationInitializer initializer = new ApplicationInitializer(this.application)
 
     def 'test that stop suppresses application and component shutdown exceptions'() {
         given:
         def applicationException = new ApplicationException('application shutdown failed')
         def componentException = new ApplicationException('component shutdown failed')
-        def application = Mock(LifecycleApplication) {
-            onShutdown() >> { throw applicationException }
-        }
 
         and:
-        def componentApplication = new MockApplication()
+        this.application.onShutdown() >> { throw applicationException }
+
+        and:
+        def componentApplication = mockApplication
         def componentNode = new ComponentNode(
                 componentApplication,
                 Mock(Annotation),
@@ -31,7 +40,7 @@ class ApplicationInitializerTest extends Specification {
         )
 
         and:
-        initializer = new ApplicationInitializer(application)
+        initializer = new ApplicationInitializer(this.application)
         initializer.state = ApplicationState.STARTED
         initializer.initializedComponentNodes.add(componentNode)
 
@@ -45,15 +54,14 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that stop does not call application shutdown before application is started'() {
         given:
-        def application = Mock(LifecycleApplication)
-        initializer = new ApplicationInitializer(application)
+        initializer = new ApplicationInitializer(this.application)
         initializer.state = ApplicationState.LOADING_COMPONENTS
 
         when:
         initializer.stop()
 
         then:
-        0 * application.onShutdown()
+        0 * this.application.onShutdown()
         initializer.state == ApplicationState.INITIALIZED
     }
 
@@ -81,7 +89,7 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that extractComponents extracts components in correct order'() {
         given:
-        def initializer = new ApplicationInitializer(new MockApplication())
+        def initializer = new ApplicationInitializer(mockApplication)
 
         and:
         final componentsMap = [:]
@@ -104,7 +112,11 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that extractComponents of multiply annotated components throws ApplicationException'() {
         given:
-        def initializer = new ApplicationInitializer(new DualAnnotatedFieldApplication())
+        def application = new DualAnnotatedFieldApplication()
+        application.delegate = this.application
+
+        and:
+        def initializer = new ApplicationInitializer(application)
 
         when:
         initializer.extractComponents([:])
@@ -116,7 +128,11 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that extractComponents of repeated component names throws ApplicationException'() {
         given:
-        def initializer = new ApplicationInitializer(new RepeatedFieldApplication())
+        def application = new RepeatedFieldApplication()
+        application.delegate = this.application
+
+        and:
+        def initializer = new ApplicationInitializer(application)
 
         when:
         initializer.extractComponents([:])
@@ -145,7 +161,7 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that populateComponentDependencies correctly adds dependencies paths and names'() {
         given:
-        final application = new MockApplication()
+        final application = mockApplication
         application.config = new MockConfig()
 
         and:
@@ -193,7 +209,7 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that populateComponentDependencies does not throw when dependency is a valid field or method'() {
         given:
-        final application = new MockApplication()
+        final application = mockApplication
         application.config = new MockConfig()
 
         and:
@@ -225,7 +241,7 @@ class ApplicationInitializerTest extends Specification {
 
     def 'test that populateComponentDependencies throws when dependency is not present in components map and is not a valid field or method'() {
         given:
-        final application = new MockApplication()
+        final application = mockApplication
         application.config = new MockConfig()
 
         and:
@@ -247,6 +263,39 @@ class ApplicationInitializerTest extends Specification {
         then:
         def e = thrown(ApplicationException)
         e.message ==~ /.*field.*'invalid'.*${MockApplication.name}.*'invalid'.*/
+    }
+
+    def 'test that setState prints banner lines if association is valid'() {
+        given:
+        initializer.bannerPrinter.setLines(BannerPhase.STARTUP, ['Hello, World!'])
+
+        when:
+        initializer.state = ApplicationState.STARTED
+
+        then:
+        1 * mockLogger.info('Hello, World!')
+
+        where:
+        state                               | phase
+        ApplicationState.LOADING_COMPONENTS | BannerPhase.INITIALIZATION
+        ApplicationState.STARTED            | BannerPhase.STARTUP
+        ApplicationState.STOPPING           | BannerPhase.SHUTDOWN
+    }
+
+    def 'test that setState does not print anything if association is invalid'() {
+        given:
+        initializer.bannerPrinter.setLines(BannerPhase.STARTUP, ['Hello, World!'])
+
+        when:
+        initializer.state = state
+
+        then:
+        0 * mockLogger.info('Hello, World!')
+
+        where:
+        state << ApplicationState.values().findAll {
+            it !in [ApplicationState.LOADING_COMPONENTS, ApplicationState.STARTED, ApplicationState.STOPPING]
+        }
     }
 
     def 'test that extractDependencies of #annotation returns #expected'() {
@@ -289,7 +338,7 @@ class ApplicationInitializerTest extends Specification {
         final path = 'config.section.server.ip'
 
         and:
-        def application = new MockApplication()
+        def application = mockApplication
         application.config = new MockConfig()
         def target = createNode(application, 'database')
         target.addDependency(path, new ComponentNodeDependency(
@@ -363,8 +412,14 @@ class ApplicationInitializerTest extends Specification {
         e.message ==~ /.*'missing'.*/
     }
 
-    ComponentNode createNode(final String componentName) {
+    MockApplication getMockApplication() {
         def application = new MockApplication()
+        application.delegate = this.application
+        return application
+    }
+
+    ComponentNode createNode(final String componentName) {
+        def application = mockApplication
         application.config = new MockConfig()
         return createNode(application, componentName)
     }

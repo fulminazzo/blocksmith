@@ -1,11 +1,13 @@
 package it.fulminazzo.blocksmith.application;
 
+import it.fulminazzo.blocksmith.application.banner.BannerPhase;
+import it.fulminazzo.blocksmith.application.banner.BannerPrinter;
 import it.fulminazzo.blocksmith.application.dependency.ComponentDependency;
 import it.fulminazzo.blocksmith.application.dependency.ComponentNodeDependency;
 import it.fulminazzo.blocksmith.application.dependency.FieldOrMethodDependency;
 import it.fulminazzo.blocksmith.reflect.Reflect;
 import it.fulminazzo.blocksmith.reflect.ReflectException;
-import lombok.RequiredArgsConstructor;
+import lombok.Getter;
 import lombok.experimental.FieldDefaults;
 import org.jetbrains.annotations.NotNull;
 
@@ -153,16 +155,41 @@ import java.util.stream.Collectors;
  * @see DelegateApplication
  * @see ApplicationState
  */
-@RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public final class ApplicationInitializer {
     static final @NotNull String DEPENDENCIES_FIELD_NAME = "dependsOn";
+
+    private static final @NotNull Map<ApplicationState, BannerPhase> STATE_PHASE_ASSOCIATION;
+
+    static {
+        STATE_PHASE_ASSOCIATION = new EnumMap<>(ApplicationState.class);
+        STATE_PHASE_ASSOCIATION.put(ApplicationState.LOADING_COMPONENTS, BannerPhase.INITIALIZATION);
+        STATE_PHASE_ASSOCIATION.put(ApplicationState.STARTED, BannerPhase.STARTUP);
+        STATE_PHASE_ASSOCIATION.put(ApplicationState.STOPPING, BannerPhase.SHUTDOWN);
+    }
 
     final @NotNull LifecycleApplication application;
     final @NotNull Set<ComponentNode> componentNodes = new LinkedHashSet<>();
     final @NotNull Set<ComponentNode> initializedComponentNodes = new LinkedHashSet<>();
 
+    @Getter
+    final @NotNull BannerPrinter bannerPrinter;
+
     @NotNull ApplicationState state = ApplicationState.CREATED;
+
+    /**
+     * Instantiates a new Application initializer.
+     *
+     * @param application the application to initialize
+     */
+    public ApplicationInitializer(final @NotNull LifecycleApplication application) {
+        this.application = application;
+        this.bannerPrinter = new BannerPrinter()
+                .setPlaceholder("name", application::getName)
+                .setPlaceholder("version", application::getVersion)
+                .setPlaceholder("directory", application.getDataFolder()::getPath);
+        // TODO: startup time and shutdown time
+    }
 
     /**
      * Initializes the application internal components.
@@ -180,7 +207,7 @@ public final class ApplicationInitializer {
     public void initialize() throws ApplicationException {
         checkState(ApplicationState.CREATED);
 
-        state = ApplicationState.INITIALIZING;
+        setState(ApplicationState.INITIALIZING);
         final Map<String, ComponentNode> componentsMap = new HashMap<>();
         Set<ComponentNode> components = extractComponents(componentsMap);
 
@@ -189,7 +216,7 @@ public final class ApplicationInitializer {
 
         componentNodes.addAll(sortNodes(components));
 
-        state = ApplicationState.INITIALIZED;
+        setState(ApplicationState.INITIALIZED);
     }
 
     /**
@@ -205,7 +232,7 @@ public final class ApplicationInitializer {
     public void start() throws ApplicationException {
         checkState(ApplicationState.INITIALIZED);
 
-        state = ApplicationState.LOADING_COMPONENTS;
+        setState(ApplicationState.LOADING_COMPONENTS);
         ApplicationContext context = new ApplicationContext(application, new HashMap<>());
         for (ComponentNode componentNode : componentNodes) {
             ApplicationContext copy = createComponentContext(componentNode, context);
@@ -214,10 +241,10 @@ public final class ApplicationInitializer {
             context.addVariable(componentNode.getName(), componentNode.get());
         }
 
-        state = ApplicationState.STARTING;
+        setState(ApplicationState.STARTING);
         application.onStartup();
 
-        state = ApplicationState.STARTED;
+        setState(ApplicationState.STARTED);
     }
 
     /**
@@ -238,13 +265,13 @@ public final class ApplicationInitializer {
 
         if (state == ApplicationState.STARTED)
             try {
-                state = ApplicationState.STOPPING;
+                setState(ApplicationState.STOPPING);
                 application.onShutdown();
             } catch (ApplicationException e) {
                 errors.add(e);
             }
 
-        state = ApplicationState.UNLOADING_COMPONENTS;
+        setState(ApplicationState.UNLOADING_COMPONENTS);
         ApplicationContext context = new ApplicationContext(application, new HashMap<>());
         initializedComponentNodes.forEach(f -> context.addVariable(f.getName(), f.get()));
 
@@ -276,7 +303,7 @@ public final class ApplicationInitializer {
             throw exception;
         }
 
-        state = ApplicationState.INITIALIZED;
+        setState(ApplicationState.INITIALIZED);
     }
 
     /**
@@ -380,6 +407,19 @@ public final class ApplicationInitializer {
                 addComponentDependency(componentNode, new FieldOrMethodDependency(dependency, application), dependency);
             else addComponentDependency(componentNode, dependencyNode, dependency, path);
         }
+    }
+
+    /**
+     * Sets the state of the application.
+     * Prints the banner lines related to the current state (if a {@link BannerPhase} is associated to it).
+     *
+     * @param state the state
+     */
+    void setState(final @NotNull ApplicationState state) {
+        this.state = state;
+        BannerPhase bannerPhase = STATE_PHASE_ASSOCIATION.get(state);
+        if (bannerPhase != null)
+            bannerPrinter.printLines(application.getLogger(), bannerPhase);
     }
 
     private void checkState(final ApplicationState @NotNull ... states) throws ApplicationException {
