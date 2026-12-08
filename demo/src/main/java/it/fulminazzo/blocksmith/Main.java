@@ -1,6 +1,7 @@
 package it.fulminazzo.blocksmith;
 
 import it.fulminazzo.blocksmith.application.BlocksmithApplication;
+import it.fulminazzo.blocksmith.application.banner.Banner;
 import it.fulminazzo.blocksmith.application.banner.BannerLines;
 import it.fulminazzo.blocksmith.application.banner.BannerPhase;
 import it.fulminazzo.blocksmith.broker.AllMessageChannelSettings;
@@ -44,6 +45,10 @@ import java.util.UUID;
 @SuppressWarnings({"NotNullFieldNotInitialized", "NullableProblems", "FieldCanBeLocal", "unused"})
 @BlocksmithApplication
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Banner(
+        text = "Blocksmith",
+        font = "ANSI Shadow"
+)
 @BannerLines(
         lines = "%name% v%version% started in %startup_time%!",
         phases = BannerPhase.STARTUP
