@@ -1,6 +1,8 @@
 package it.fulminazzo.blocksmith.application;
 
+import it.fulminazzo.blocksmith.application.banner.BannerLines;
 import it.fulminazzo.blocksmith.application.banner.BannerPhase;
+import it.fulminazzo.blocksmith.application.banner.BannerPlaceholder;
 import it.fulminazzo.blocksmith.application.banner.BannerPrinter;
 import it.fulminazzo.blocksmith.application.dependency.ComponentDependency;
 import it.fulminazzo.blocksmith.application.dependency.ComponentNodeDependency;
@@ -177,6 +179,8 @@ public final class ApplicationInitializer {
 
     @NotNull ApplicationState state = ApplicationState.CREATED;
 
+    long startupTime = -1;
+
     /**
      * Instantiates a new Application initializer.
      *
@@ -203,13 +207,8 @@ public final class ApplicationInitializer {
     public void initialize() throws ApplicationException {
         checkState(ApplicationState.CREATED);
 
-        bannerPrinter
-                .setPlaceholder("name", application::getName)
-                .setPlaceholder("version", application::getVersion)
-                .setPlaceholder("directory", application.getDataFolder()::getPath);
-        // TODO: startup time and shutdown time
-
         setState(ApplicationState.INITIALIZING);
+
         final Map<String, ComponentNode> componentsMap = new HashMap<>();
         Set<ComponentNode> components = extractComponents(componentsMap);
 
@@ -217,6 +216,18 @@ public final class ApplicationInitializer {
             populateComponentDependencies(componentNode, componentsMap);
 
         componentNodes.addAll(sortNodes(components));
+
+        bannerPrinter
+                .setPlaceholder("name", application::getName)
+                .setPlaceholder("version", application::getVersion)
+                .setPlaceholder("directory", application.getDataFolder()::getPath)
+                .setPlaceholder("startup_time", () -> formatMillis(startupTime));
+        for (BannerLines bannerLines : extractBannerLines(application.getClass())) {
+            List<String> lines = Arrays.asList(bannerLines.lines());
+            for (BannerPhase bannerPhase : bannerLines.phases())
+                bannerPrinter.setLines(bannerPhase, lines);
+        }
+        extractPlaceholders();
 
         setState(ApplicationState.INITIALIZED);
     }
@@ -234,6 +245,8 @@ public final class ApplicationInitializer {
     public void start() throws ApplicationException {
         checkState(ApplicationState.INITIALIZED);
 
+        final long startTime = System.currentTimeMillis();
+
         setState(ApplicationState.LOADING_COMPONENTS);
         ApplicationContext context = new ApplicationContext(application, new HashMap<>());
         for (ComponentNode componentNode : componentNodes) {
@@ -245,6 +258,8 @@ public final class ApplicationInitializer {
 
         setState(ApplicationState.STARTING);
         application.onStartup();
+
+        startupTime = System.currentTimeMillis() - startTime;
 
         setState(ApplicationState.STARTED);
     }
@@ -309,6 +324,32 @@ public final class ApplicationInitializer {
     }
 
     /**
+     * Extracts all the {@link BannerPlaceholder}s fields and methods from the {@link #application} class
+     * and its parents.
+     * <br>
+     * <b>Static</b> and <b>interface</b> components are <b>supported</b>.
+     */
+    void extractPlaceholders() {
+        Reflect reflect = Reflect.on(application);
+        for (Field field : reflect.getFields())
+            for (BannerPlaceholder placeholder : field.getAnnotationsByType(BannerPlaceholder.class))
+                for (BannerPhase phase : placeholder.phases())
+                    bannerPrinter.setPlaceholder(
+                            phase,
+                            placeholder.value(),
+                            () -> reflect.get(field).get()
+                    );
+        for (Method method : reflect.getMethods())
+            for (BannerPlaceholder placeholder : method.getAnnotationsByType(BannerPlaceholder.class))
+                for (BannerPhase phase : placeholder.phases())
+                    bannerPrinter.setPlaceholder(
+                            phase,
+                            placeholder.value(),
+                            () -> reflect.invoke(method).get()
+                    );
+    }
+
+    /**
      * Attempts to extract fields as components from the {@link #application} class and its parents.
      *
      * @return the extracted components (first sorted by the parents and then by the field name)
@@ -322,7 +363,9 @@ public final class ApplicationInitializer {
 
         Deque<Collection<ComponentNode>> levels = new ArrayDeque<>();
 
-        for (Class<?> clazz = application.getClass(); !Object.class.equals(clazz); clazz = clazz.getSuperclass())
+        for (Class<?> clazz = application.getClass();
+             clazz != null && !Object.class.equals(clazz);
+             clazz = clazz.getSuperclass())
             levels.addFirst(extractComponents(clazz, componentsMap));
 
         levels.forEach(nodes::addAll);
@@ -435,6 +478,21 @@ public final class ApplicationInitializer {
     }
 
     /**
+     * Extracts {@link BannerLines} annotation from the given type, its superclasses and interfaces.
+     *
+     * @param type the type
+     * @return the banner lines (not repeated)
+     */
+    static @NotNull Set<BannerLines> extractBannerLines(final @NotNull Class<?> type) {
+        Set<BannerLines> bannerLines = new HashSet<>();
+        for (Class<?> clazz = type; clazz != null && !Object.class.equals(clazz); clazz = clazz.getSuperclass()) {
+            bannerLines.addAll(List.of(clazz.getAnnotationsByType(BannerLines.class)));
+            for (Class<?> i : clazz.getInterfaces()) bannerLines.addAll(extractBannerLines(i));
+        }
+        return bannerLines;
+    }
+
+    /**
      * Attempts to extract the declared dependencies of the given application component annotation.
      * <br>
      * The function assumes that the annotation might have an element named
@@ -503,6 +561,24 @@ public final class ApplicationInitializer {
         nodes.forEach(n -> nodeStates.put(n, VisitState.WHITE));
         for (ComponentNode node : nodes) sortSingleNode(nodeStates, sortedNodes, node);
         return sortedNodes;
+    }
+
+    /**
+     * Formats the given time.
+     *
+     * @param time the time (in milliseconds)
+     * @return the time (in {@code seconds.milliseconds})
+     */
+    static @NotNull String formatMillis(final long time) {
+        if (time < 0) return "N/A";
+        long seconds = time / 1000;
+        int millis = (int) (time % 1000);
+        if (millis == 0) return seconds + "s";
+
+        String frac = String.format("%03d", millis);
+        if (millis % 10 == 0 && millis % 100 != 0)
+            frac = frac.substring(0, 2);
+        return seconds + "." + frac + "s";
     }
 
     /**

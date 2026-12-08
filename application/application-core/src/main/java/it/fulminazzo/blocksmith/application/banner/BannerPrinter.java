@@ -53,7 +53,7 @@ public class BannerPrinter {
      */
     public @NotNull BannerPrinter setPlaceholder(
             final @NotNull String placeholder,
-            final @NotNull Supplier<String> supplier
+            final @NotNull Supplier<Object> supplier
     ) {
         for (final BannerPhase phase : BannerPhase.values()) setPlaceholder(phase, placeholder, supplier);
         return this;
@@ -72,7 +72,7 @@ public class BannerPrinter {
     public @NotNull BannerPrinter setPlaceholder(
             final @NotNull BannerPhase phase,
             final @NotNull String placeholder,
-            final @NotNull Supplier<String> supplier
+            final @NotNull Supplier<Object> supplier
     ) {
         getPlaceholderParser(phase).setPlaceholder(placeholder, supplier);
         return this;
@@ -89,7 +89,7 @@ public class BannerPrinter {
     private static class BannerPlaceholderParser {
         private static final @NotNull String PLACEHOLDER_FORMAT = "%%%s%%";
 
-        @NotNull Map<String, Supplier<String>> placeholders = new HashMap<>();
+        @NotNull Map<String, Supplier<Object>> placeholders = new HashMap<>();
 
         /**
          * Parses the placeholders in the given string.
@@ -98,8 +98,13 @@ public class BannerPrinter {
          * @return the parsed string
          */
         public @NotNull String parsePlaceholders(@NotNull String string) {
-            for (Map.Entry<String, Supplier<String>> p : placeholders.entrySet())
-                string = string.replace(String.format(PLACEHOLDER_FORMAT, p.getKey()), p.getValue().get());
+            for (Map.Entry<String, Supplier<Object>> p : placeholders.entrySet()) {
+                Object value = p.getValue().get();
+                string = string.replace(
+                        String.format(PLACEHOLDER_FORMAT, p.getKey()),
+                        value == null ? "null" : value.toString()
+                );
+            }
             return string;
         }
 
@@ -111,7 +116,7 @@ public class BannerPrinter {
          * @param placeholder the name of the placeholder
          * @param supplier    the supplier to get the replacement from
          */
-        public void setPlaceholder(final @NotNull String placeholder, final @NotNull Supplier<String> supplier) {
+        public void setPlaceholder(final @NotNull String placeholder, final @NotNull Supplier<Object> supplier) {
             placeholders.put(placeholder, supplier);
         }
 

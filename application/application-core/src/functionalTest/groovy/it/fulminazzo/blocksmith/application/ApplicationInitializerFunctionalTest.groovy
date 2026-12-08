@@ -7,6 +7,7 @@ import it.fulminazzo.blocksmith.application.example.ConfiguredApplication
 import it.fulminazzo.blocksmith.application.example.DatabaseAnnotation
 import it.fulminazzo.blocksmith.application.example.ExampleApplication
 import it.fulminazzo.blocksmith.reflect.Reflect
+import org.slf4j.Logger
 import spock.lang.Specification
 
 @Slf4j
@@ -19,7 +20,7 @@ class ApplicationInitializerFunctionalTest extends Specification {
             it.name >> 'ExampleApplication'
             it.version >> '1.0.0'
             it.dataFolder >> new File('data')
-            it.logger >> log
+            it.logger >> Mock(Logger)
         }
     }
 
@@ -40,6 +41,7 @@ class ApplicationInitializerFunctionalTest extends Specification {
         application.config != null
         application.database.connected
         application.enabled
+        1 * application.logger.info { it ==~ /ExampleApplication successfully started v1\.0\.0 in \d+(\.\d{0,3})?s!/ }
 
         when:
         initializer.stop()

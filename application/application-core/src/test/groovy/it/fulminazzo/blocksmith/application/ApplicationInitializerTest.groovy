@@ -4,7 +4,10 @@ import it.fulminazzo.blocksmith.application.annotation.Empty
 import it.fulminazzo.blocksmith.application.annotation.InvalidDependency
 import it.fulminazzo.blocksmith.application.annotation.ManyDependencies
 import it.fulminazzo.blocksmith.application.annotation.OneDependency
+import it.fulminazzo.blocksmith.application.banner.BannerLines
 import it.fulminazzo.blocksmith.application.banner.BannerPhase
+import it.fulminazzo.blocksmith.application.banner.BannerPlaceholder
+import it.fulminazzo.blocksmith.application.banner.BannerPrinter
 import it.fulminazzo.blocksmith.application.dependency.ComponentNodeDependency
 import it.fulminazzo.blocksmith.reflect.Reflect
 import org.slf4j.Logger
@@ -13,10 +16,15 @@ import spock.lang.Specification
 import java.lang.annotation.Annotation
 
 class ApplicationInitializerTest extends Specification {
-    private final Logger mockLogger = Mock(Logger)
-    private ApplicationInitializer initializer = new ApplicationInitializer(Mock(LifecycleApplication) {
-        it.logger >> mockLogger
-    })
+    private final LifecycleApplication application = Mock(LifecycleApplication) {
+        it.logger >> Mock(Logger)
+    }
+    private final BannerPrinter bannerPrinter = Mock(BannerPrinter)
+    private ApplicationInitializer initializer = new ApplicationInitializer(application)
+
+    void setup() {
+        Reflect.on(initializer).set('bannerPrinter', bannerPrinter)
+    }
 
     def 'test that stop suppresses application and component shutdown exceptions'() {
         given:
@@ -82,6 +90,21 @@ class ApplicationInitializerTest extends Specification {
                     .findAll { !s.contains(it) }
                     .collect { [ApplicationInitializer.getMethod(n), it] }
         }
+    }
+
+    def 'test that extractPlaceholders correctly adds banner placeholders'() {
+        given:
+        Reflect.on(initializer).set('application', new Base())
+
+        when:
+        initializer.extractPlaceholders()
+
+        then:
+        1 * bannerPrinter.setPlaceholder(BannerPhase.STARTUP, 'fieldName') { it.get() == 'John' }
+        1 * bannerPrinter.setPlaceholder(BannerPhase.STARTUP, 'methodName') { it.get() == 'John' }
+        1 * bannerPrinter.setPlaceholder(BannerPhase.INITIALIZATION, 'parentName') { it.get() == 'Steve' }
+        1 * bannerPrinter.setPlaceholder(BannerPhase.SHUTDOWN, 'interfaceName') { it.get() == 'Alex' }
+        1 * bannerPrinter.setPlaceholder(BannerPhase.SHUTDOWN, 'interfaceName') { it.get() == 'Alex' }
     }
 
     def 'test that extractComponents extracts components in correct order'() {
@@ -262,7 +285,7 @@ class ApplicationInitializerTest extends Specification {
         initializer.state = ApplicationState.STARTED
 
         then:
-        1 * mockLogger.info('Hello, World!')
+        1 * bannerPrinter.printLines(application.logger, BannerPhase.STARTUP)
 
         where:
         state                               | phase
@@ -279,12 +302,27 @@ class ApplicationInitializerTest extends Specification {
         initializer.state = state
 
         then:
-        0 * mockLogger.info('Hello, World!')
+        0 * bannerPrinter.printLines(_, _)
 
         where:
         state << ApplicationState.values().findAll {
             it !in [ApplicationState.LOADING_COMPONENTS, ApplicationState.STARTED, ApplicationState.STOPPING]
         }
+    }
+
+    def 'test that extractBannerLines returns all banner lines'() {
+        when:
+        def actual = ApplicationInitializer.extractBannerLines(Base).collect { it.lines()[0] }
+
+        then:
+        actual.contains('Parent interface')
+        actual.contains('Parent')
+
+        and:
+        actual.contains('Base interface parent')
+        actual.contains('Base interface')
+        actual.contains('Base 1')
+        actual.contains('Base 2')
     }
 
     def 'test that extractDependencies of #annotation returns #expected'() {
@@ -374,6 +412,33 @@ class ApplicationInitializerTest extends Specification {
         e.message ==~ /.*Circular dependency.*'database'.*/
     }
 
+    def 'test that formatMillis of #time returns #expected'() {
+        expect:
+        ApplicationInitializer.formatMillis(time) == expected
+
+        where:
+        time  || expected
+        -1    || 'N/A'
+        0     || '0s'
+        1     || '0.001s'
+        10    || '0.01s'
+        11    || '0.011s'
+        100   || '0.100s'
+        101   || '0.101s'
+        1000  || '1s'
+        1001  || '1.001s'
+        1010  || '1.01s'
+        1011  || '1.011s'
+        1100  || '1.100s'
+        1101  || '1.101s'
+        60000 || '60s'
+        60001 || '60.001s'
+        60010 || '60.01s'
+        60011 || '60.011s'
+        60100 || '60.100s'
+        60101 || '60.101s'
+    }
+
     def 'test that addComponentDependency of a circular dependency throws ApplicationException'() {
         given:
         def node = createNode('database')
@@ -414,6 +479,55 @@ class ApplicationInitializerTest extends Specification {
                 Reflect.on(MockApplication).getField(componentName),
                 Mock(LifecycleHooks)
         )
+    }
+
+    @BannerLines(lines = 'Parent interface', phases = BannerPhase.STARTUP)
+    static interface ParentInterface {
+
+    }
+
+    @BannerLines(lines = 'Parent', phases = BannerPhase.STARTUP)
+    static abstract class Parent implements ParentInterface {
+
+        @BannerPlaceholder(value = 'parentName', phases = BannerPhase.INITIALIZATION)
+        String PARENT_NAME = 'Steve'
+
+    }
+
+    @BannerLines(lines = 'Base interface parent', phases = BannerPhase.STARTUP)
+    static interface BaseInterfaceParent {
+
+        @BannerPlaceholder(value = 'interfaceName', phases = BannerPhase.SHUTDOWN)
+        static String interfaceName() {
+            return 'Alex'
+        }
+
+    }
+
+    @BannerLines(lines = 'Base interface', phases = BannerPhase.STARTUP)
+    static interface BaseInterface extends BaseInterfaceParent {
+
+        @BannerPlaceholder(value = 'interfaceName', phases = BannerPhase.SHUTDOWN)
+        String INTERFACE_NAME = 'Alex'
+
+
+    }
+
+    @BannerLines(lines = 'Base 1', phases = BannerPhase.STARTUP)
+    @BannerLines(lines = 'Base 2', phases = BannerPhase.STARTUP)
+    final class Base extends Parent implements BaseInterface, LifecycleApplication {
+
+        @Delegate
+        LifecycleApplication delegate = application
+
+        @BannerPlaceholder(value = 'fieldName', phases = BannerPhase.STARTUP)
+        String fieldName = 'John'
+
+        @BannerPlaceholder(value = 'methodName', phases = BannerPhase.STARTUP)
+        String methodName() {
+            return 'John'
+        }
+
     }
 
 }
