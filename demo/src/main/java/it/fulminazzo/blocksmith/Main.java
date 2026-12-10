@@ -4,6 +4,7 @@ import it.fulminazzo.blocksmith.application.BlocksmithApplication;
 import it.fulminazzo.blocksmith.application.banner.Banner;
 import it.fulminazzo.blocksmith.application.banner.BannerLines;
 import it.fulminazzo.blocksmith.application.banner.BannerPhase;
+import it.fulminazzo.blocksmith.application.banner.Fonts;
 import it.fulminazzo.blocksmith.broker.AllMessageChannelSettings;
 import it.fulminazzo.blocksmith.broker.MessageBroker;
 import it.fulminazzo.blocksmith.broker.MessageChannel;
@@ -42,15 +43,15 @@ import java.util.UUID;
 /**
  * The main class of the plugin.
  */
-@SuppressWarnings({"NotNullFieldNotInitialized", "NullableProblems", "FieldCanBeLocal", "unused"})
+@SuppressWarnings({"NotNullFieldNotInitialized", "FieldCanBeLocal", "unused"})
 @BlocksmithApplication
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Banner(
         text = "Blocksmith",
-        font = "ANSI Shadow"
+        font = Fonts.ANSI_SHADOW
 )
 @BannerLines(
-        lines = "%name% v%version% started in %startup_time%!",
+        lines = "%name% v%version% started in %startup_time%s!",
         phases = BannerPhase.STARTUP
 )
 public abstract class Main {
