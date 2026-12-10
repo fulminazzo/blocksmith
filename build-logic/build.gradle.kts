@@ -8,6 +8,8 @@ dependencies {
     implementation(pluginToDependency(libs.plugins.sonarqube))
     implementation(pluginToDependency(libs.plugins.spotbugs))
 
+    implementation(libs.bundles.figlet)
+
     subprojects.forEach { implementation(it) }
 }
 

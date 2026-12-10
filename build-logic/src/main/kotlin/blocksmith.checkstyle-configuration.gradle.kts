@@ -34,4 +34,5 @@ tasks.withType<Checkstyle> {
         xml.required = true
         html.required = true
     }
+    exclude("**/Fonts.java")
 }

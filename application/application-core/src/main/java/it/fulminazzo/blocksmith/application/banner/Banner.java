@@ -13,7 +13,7 @@ import java.lang.annotation.*;
  * <pre>{@code
  * @Banner(
  *     text = "Blocksmith"
- *     font = Fonts."ANSI_SHADOW",
+ *     font = Fonts.ANSI_SHADOW,
  *     postLines = "%name% v%version% started in %startup_time% seconds!"
  * )
  * public class MyApplication {
