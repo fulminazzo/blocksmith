@@ -22,18 +22,20 @@ class ReflectUtilsTest extends Specification {
         actual == expected
 
         where:
-        clazz   | type         || expected
-        HashMap | HashMap      || true
-        HashMap | AbstractMap  || true
-        HashMap | Map          || true
-        HashMap | AbstractList || false
-        HashMap | List         || false
-        HashMap | Collection   || false
-        Cat     | Animal       || true
-        Animal  | Cat          || false
-        HashMap | Object       || true
-        Object  | HashMap      || false
-        Object  | Object       || true
+        clazz   | type                    || expected
+        HashMap | HashMap                 || true
+        HashMap | AbstractMap             || true
+        HashMap | Map                     || true
+        HashMap | AbstractList            || false
+        HashMap | List                    || false
+        HashMap | Collection              || false
+        Cat     | Animal                  || true
+        Animal  | Cat                     || false
+        HashMap | Object                  || true
+        Object  | HashMap                 || false
+        Object  | Object                  || true
+        List    | LIST_PARAMETERIZED_TYPE || true
+        Set     | LIST_PARAMETERIZED_TYPE || false
     }
 
     def 'test that typeMatches with #type1 and #type2 returns #expected'() {

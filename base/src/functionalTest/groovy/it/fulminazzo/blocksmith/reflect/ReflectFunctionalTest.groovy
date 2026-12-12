@@ -1195,6 +1195,44 @@ class ReflectFunctionalTest extends Specification {
         String | new Object()
     }
 
+    def 'test that isSafeToRetain returns true for classes loaded from child classloader'() {
+        given:
+        final receiver = Reflect
+
+        and:
+        def classLoader = new URLClassLoader([
+                new File('build/classes/java/functionalTest/').toURI().toURL()
+        ] as URL[], receiver.classLoader)
+
+        and:
+        def clazz = classLoader.loadClass("${getClass().packageName}.loader.Test")
+
+        expect:
+        reflect.isSafeToRetain(receiver, [0, 'method', null, clazz])
+
+        cleanup:
+        classLoader?.close()
+    }
+
+    def 'test that isSafeToRetain returns false for classes loaded from different classloader'() {
+        given:
+        final receiver = Reflect
+
+        and:
+        def classLoader = new URLClassLoader([
+                new File('build/classes/java/functionalTest/').toURI().toURL()
+        ] as URL[], new URLClassLoader([] as URL[], null))
+
+        and:
+        def clazz = classLoader.loadClass("${getClass().packageName}.loader.Test")
+
+        expect:
+        !reflect.isSafeToRetain(receiver, [0, 'method', null, clazz])
+
+        cleanup:
+        classLoader?.close()
+    }
+
     protected static void resetStaticFields() {
         SUPER_STATIC_FIELD.set(null, EXPECTED_SUPER_STATIC_FIELD_VALUE)
         STATIC_FIELD.set(null, EXPECTED_STATIC_FIELD_VALUE)
