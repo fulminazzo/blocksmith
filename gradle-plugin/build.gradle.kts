@@ -14,6 +14,7 @@ gradlePlugin {
         implementationClass = "${rootProject.group}.${rootProject.name}.BlocksmithGradlePlugin"
     }
     testSourceSets(sourceSets["functionalTest"])
+    testSourceSets(sourceSets["integrationTest"])
 }
 
 dependencies {
