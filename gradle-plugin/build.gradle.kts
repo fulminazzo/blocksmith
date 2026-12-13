@@ -13,8 +13,7 @@ gradlePlugin {
         id = "${rootProject.group}.${rootProject.name}-gradle-plugin"
         implementationClass = "${rootProject.group}.${rootProject.name}.BlocksmithGradlePlugin"
     }
-    testSourceSets(sourceSets["functionalTest"])
-    testSourceSets(sourceSets["integrationTest"])
+    testSourceSets(sourceSets["functionalTest"], sourceSets["integrationTest"])
 }
 
 dependencies {

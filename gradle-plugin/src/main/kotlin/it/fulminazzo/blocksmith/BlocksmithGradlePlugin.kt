@@ -9,16 +9,15 @@ import java.io.File
 import java.util.*
 
 /**
- * A simple 'hello world' plugin.
+ * The Blocksmith official Gradle plugin.
+ *
+ * @constructor Creates a new BlocksmithGradlePlugin
  */
 class BlocksmithGradlePlugin : Plugin<Project> {
+
     override fun apply(project: Project) {
-        // Register a task
-        project.tasks.register("greeting") { task ->
-            task.doLast {
-                println("Hello from plugin 'it.fulminazzo.blocksmith-gradle-plugin'")
-            }
-        }
+        val extension = project.extensions.create("blocksmith", BlocksmithExtension::class.java)
+        extension.configurationSpec.configurationBeans.all { registerGenerateConfigurationBeanTask(project, it) }
     }
 
     companion object {

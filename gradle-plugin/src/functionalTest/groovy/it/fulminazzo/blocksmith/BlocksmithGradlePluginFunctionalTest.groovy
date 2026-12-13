@@ -7,30 +7,47 @@ class BlocksmithGradlePluginFunctionalTest extends Specification {
     private final File projectDir = new File('build/resources/functionalTest/project')
     private final File buildFile = new File(projectDir, 'build.gradle')
     private final File settingsFile = new File(projectDir, 'settings.gradle')
+    private final File configBeanFile = new File(projectDir, 'src/main/java/it/fulminazzo/blocksmith/ConfigBean.java')
+    private final File configFile = new File(projectDir, 'src/main/resources/config.yml')
 
     void setup() {
         projectDir.deleteDir()
 
         projectDir.mkdirs()
         buildFile << """plugins {
-                id('it.fulminazzo.blocksmith-gradle-plugin')
-            }"""
+    id('it.fulminazzo.blocksmith-gradle-plugin')
+}
+    
+blocksmith {
+    configuration {
+        bean('ConfigBean')
+    }
+}"""
         settingsFile.createNewFile()
+
+        configBeanFile.parentFile.mkdirs()
+        configFile.parentFile.mkdirs()
+        configFile << 'message: \'Hello, world!\''
     }
 
-    def 'test that project can run task'() {
+    def 'test that project successfully generates bean on task execution'() {
         given:
+        def expectedLines = new File(projectDir.parentFile, 'ExpectedGeneratedClass.java').readLines()
+
         def runner = GradleRunner.create()
         runner.forwardOutput()
         runner.withPluginClasspath()
-        runner.withArguments('greeting')
+        runner.withArguments('generateConfigBeanConfigurationBean')
         runner.withProjectDir(projectDir)
 
         and:
-        def result = runner.build()
+        runner.build()
 
         expect:
-        result.output.contains('Hello from plugin \'it.fulminazzo.blocksmith-gradle-plugin\'')
+        configBeanFile.exists()
+
+        and:
+        configBeanFile.readLines() == expectedLines
     }
 
 }
