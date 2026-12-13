@@ -45,4 +45,5 @@ public class BlocksmithEnhancedConfigExternalConfigClasses {
 
     @Nullable
     private Object lastUpdate = null;
+
 }

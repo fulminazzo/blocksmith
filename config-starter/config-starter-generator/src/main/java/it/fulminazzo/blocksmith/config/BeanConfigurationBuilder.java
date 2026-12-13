@@ -751,6 +751,12 @@ public final class BeanConfigurationBuilder {
             }
         }
 
+        @Override
+        protected void printMembers(final @NotNull NodeList<BodyDeclaration<?>> members, final @NotNull Void argument) {
+            super.printMembers(members, argument);
+            if (!members.isEmpty()) printer.println();
+        }
+
     }
 
 }

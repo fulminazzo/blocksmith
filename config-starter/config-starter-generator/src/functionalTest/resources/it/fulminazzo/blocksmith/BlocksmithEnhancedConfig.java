@@ -61,5 +61,7 @@ public class BlocksmithEnhancedConfig {
         public Integer getPort() {
             return port;
         }
+
     }
+
 }

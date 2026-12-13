@@ -78,5 +78,7 @@ public final class BlocksmithConfigVersion {
         public void setPort(final Integer port) {
             this.port = port;
         }
+
     }
+
 }
