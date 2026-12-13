@@ -4,6 +4,24 @@ import spock.lang.Specification
 
 class BeanConfigurationBuilderFunctionalTest extends Specification {
 
+    def 'test generate of existing class with user-provided configuration bean'() {
+        given:
+        def configurationFile = new File('build/resources/functionalTest/config.yml')
+        def sourceDirectory = new File('build/resources/functionalTest')
+        def packageName = 'it.fulminazzo.blocksmith'
+        def className = 'BlocksmithEnhancedConfigExternalConfigClasses'
+        def expected = new File('src/functionalTest/resources/it/fulminazzo/blocksmith/BlocksmithEnhancedConfigExternalConfigClasses.java')
+
+        when:
+        def file = BeanConfigurationBuilder.generate(configurationFile, sourceDirectory, packageName, className)
+
+        then:
+        file.exists()
+
+        and:
+        file.readLines() == expected.readLines()
+    }
+
     def 'test generate of existing class with version'() {
         given:
         def configurationFile = new File('build/resources/functionalTest/config-version.yml')

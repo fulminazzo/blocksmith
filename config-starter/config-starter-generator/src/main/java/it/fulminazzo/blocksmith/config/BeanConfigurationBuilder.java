@@ -44,7 +44,14 @@ import static com.github.javaparser.utils.Utils.isNullOrEmpty;
 @SuppressWarnings("unchecked")
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-public class BeanConfigurationBuilder {
+public final class BeanConfigurationBuilder {
+    private static final @NotNull List<String> USER_PROVIDED_CONFIG_FIELD_COMMENTS = Arrays.asList(
+            "This field has remained untouched by Blocksmith,",
+            "assuming the user has specified a custom configuration section bean.",
+            "If this is not the case, either remove the import or the field",
+            "and re-generate the configuration class."
+    );
+
     private static final @NotNull PrinterConfiguration PRINTER_CONFIGURATION = new DefaultPrinterConfiguration()
             .addOption(new DefaultConfigurationOption(
                     DefaultPrinterConfiguration.ConfigOption.SORT_IMPORTS_STRATEGY,
@@ -164,6 +171,21 @@ public class BeanConfigurationBuilder {
     void parseNestedConfig(final @NotNull CommentKey key, final @NotNull Map<CommentKey, Object> data) {
         final String propertyName = key.getKey();
         final String nestedClassName = capitalize(propertyName);
+
+        final FieldDeclaration existingField = fields.get(propertyName);
+        if (existingField != null) {
+            String fieldType = existingField.getElementType().toString();
+            if (imports.values().stream()
+                    .map(ImportDeclaration::getName)
+                    .map(Name::getIdentifier)
+                    .anyMatch(fieldType::equals)
+            ) {
+                if (!existingField.hasJavaDocComment())
+                    existingField.setJavadocComment(String.join("\n", USER_PROVIDED_CONFIG_FIELD_COMMENTS));
+                generateField(key, fieldType);
+                return;
+            }
+        }
 
         generateField(key, nestedClassName).setInitializer(
                 new ObjectCreationExpr().setType(new ClassOrInterfaceType(null, nestedClassName))
