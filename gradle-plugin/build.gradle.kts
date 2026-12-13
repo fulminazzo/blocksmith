@@ -18,6 +18,8 @@ gradlePlugin {
 }
 
 dependencies {
+    implementation(projects.configStarter.configStarterGenerator)
+
     testImplementation(gradleTestKit())
     integrationTestImplementation(gradleTestKit())
     functionalTestImplementation(gradleTestKit())
