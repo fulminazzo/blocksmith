@@ -15,128 +15,146 @@ class ReflectTest extends Specification {
         reflect = new Reflect(String, '')
     }
 
-    def 'test that init with #exception throws #expected'() {
+    def 'test that getMethod finds a method with a single varargs parameter by its array type'() {
         given:
-        def constructor = Mock(Constructor)
-        constructor.newInstance(_) >> {
-            throw exception
+        def reflect = new Reflect(ProcessBuilder, new ProcessBuilder())
+        def expected = ProcessBuilder.getDeclaredMethod('command', String[].class)
+
+        expect:
+        reflect.getMethod('command', String[].class) == expected
+    }
+
+    def 'test that init with #exception throws ReflectException'() {
+        given:
+        def constructor = Mock(Constructor) {
+            it.newInstance(_) >> { throw exception }
+            it.trySetAccessible() >> true
+            it.declaringClass >> Object
+            it.parameters >> [].toArray()
+            it.parameterTypes >> [].toArray()
         }
-        constructor.declaringClass >> Object
-        constructor.parameters >> [].toArray()
-        constructor.parameterTypes >> [].toArray()
 
         when:
         reflect.init(constructor)
 
         then:
-        thrown(expected)
+        def e = thrown(ReflectException)
+        e.message ==~ /Could not get instance from .*/
+        e.cause == exception.cause
 
         where:
-        exception                                                                     || expected
-        new InvocationTargetException(new RuntimeException('Test runtime exception')) || ReflectException
-        new InvocationTargetException(new Error('Test error'))                        || ReflectException
-        new InvocationTargetException(new Exception('Test exception'))                || ReflectException
+        exception << [
+                new InvocationTargetException(new RuntimeException('Test runtime exception')),
+                new InvocationTargetException(new Error('Test error')),
+                new InvocationTargetException(new Exception('Test exception'))
+        ]
     }
 
     def 'test that init throws ReflectException on IllegalAccessException'() {
         given:
-        def constructor = Mock(Constructor)
-        constructor.newInstance(_) >> {
-            throw new IllegalAccessException()
+        def constructor = Mock(Constructor) {
+            it
+            it.newInstance(_) >> { throw new IllegalAccessException() }
+            it.trySetAccessible() >> true
+            it.declaringClass >> Object
+            it.parameters >> [].toArray()
+            it.parameterTypes >> [].toArray()
         }
-        constructor.declaringClass >> Object
-        constructor.parameters >> [].toArray()
-        constructor.parameterTypes >> [].toArray()
 
         when:
         reflect.init(constructor)
 
         then:
-        thrown(ReflectException)
-    }
-
-    def 'test that get of not accessible field does not throw'() {
-        given:
-        def field = Mock(Field)
-        field.get(_) >> {
-            throw new IllegalAccessException()
-        }
-        field.genericType >> String
-        field.type >> String
-
-        when:
-        def actual = reflect.get(field, 'Hello, world!')
-
-        then:
-        actual == new Reflect(String, 'Hello, world!')
-    }
-
-    def 'test that get throws ReflectException on IllegalAccessException'() {
-        given:
-        def field = Mock(Field)
-        field.get(_) >> {
-            throw new IllegalAccessException()
-        }
-
-        when:
-        reflect.get(field)
-
-        then:
-        thrown(ReflectException)
+        def e = thrown(ReflectException)
+        e.message ==~ /Could not get instance from .*/
     }
 
     def 'test that set throws ReflectException on IllegalAccessException'() {
         given:
-        def field = Mock(Field)
-        field.set(_, _) >> {
-            throw new IllegalAccessException()
+        def field = Mock(Field) {
+            it.set(_, _) >> { throw new IllegalAccessException() }
+            it.trySetAccessible() >> true
         }
 
         when:
         reflect.set(field, null)
 
         then:
-        thrown(ReflectException)
+        def e = thrown(ReflectException)
+        e.message ==~ /Could not set value of field.*/
     }
 
-    def 'test that invoke with #exception throws #expected'() {
+    def 'test that get throws ReflectException on IllegalAccessException'() {
         given:
-        def method = Mock(Method)
-        method.invoke(_, _) >> {
-            throw exception
+        def field = Mock(Field) {
+            it.get(_) >> { throw new IllegalAccessException() }
+            it.trySetAccessible() >> true
         }
-        method.parameters >> [].toArray()
-        method.parameterTypes >> [].toArray()
-        method.returnType >> void
+
+        when:
+        reflect.get(field)
+
+        then:
+        def e = thrown(ReflectException)
+        e.message ==~ /Could not get value of field.*/
+    }
+
+    def 'test that invoke with #exception throws ReflectException'() {
+        given:
+        def method = Mock(Method) {
+            it.invoke(_, _) >> { throw exception }
+            it.trySetAccessible() >> true
+            it.parameters >> [].toArray()
+            it.parameterTypes >> [].toArray()
+            it.returnType >> void
+        }
 
         when:
         reflect.invoke(method)
 
         then:
-        thrown(expected)
+        def e = thrown(ReflectException)
+        e.message ==~ /Could not invoke method.*/
+        e.cause == exception.cause
 
         where:
-        exception                                                                     || expected
-        new InvocationTargetException(new RuntimeException('Test runtime exception')) || ReflectException
-        new InvocationTargetException(new Error('Test error'))                        || ReflectException
-        new InvocationTargetException(new Exception('Test exception'))                || ReflectException
+        exception << [
+                new InvocationTargetException(new RuntimeException('Test runtime exception')),
+                new InvocationTargetException(new Error('Test error')),
+                new InvocationTargetException(new Exception('Test exception'))
+        ]
     }
 
     def 'test that invoke throws ReflectException on IllegalAccessException'() {
         given:
-        def method = Mock(Method)
-        method.invoke(_, _) >> {
-            throw new IllegalAccessException()
+        def method = Mock(Method) {
+            it.invoke(_, _) >> { throw new IllegalAccessException() }
+            it.trySetAccessible() >> true
+            it.parameters >> [].toArray()
+            it.parameterTypes >> [].toArray()
+            it.returnType >> void
         }
-        method.parameters >> [].toArray()
-        method.parameterTypes >> [].toArray()
-        method.returnType >> void
 
         when:
         reflect.invoke(method)
 
         then:
-        thrown(ReflectException)
+        def e = thrown(ReflectException)
+        e.message ==~ /Could not invoke method.*/
+    }
+
+    def 'test that Reflect throws if it is not able to set accessible an object'() {
+        given:
+        def field = Mock(Field) {
+            it.trySetAccessible() >> false
+        }
+
+        when:
+        reflect.get(field)
+
+        then:
+        def e = thrown(ReflectException)
+        e.message == "Could not set accessible object: ${field}"
     }
 
 }

@@ -5,9 +5,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.*;
-import java.security.AccessController;
-import java.security.PrivilegedAction;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -65,7 +64,7 @@ import java.util.stream.Stream;
  *     reflect = reflect.get("name");
  *     // now reflect contains the string 'name'
  *
- *     // Set field value
+ *     // List field value
  *     reflect = reflect.set("name", "NewName");
  *
  *     // Get all fields and values
@@ -151,7 +150,7 @@ import java.util.stream.Stream;
  */
 @SuppressWarnings({
         "unchecked", "unused",
-        "checkstyle:MethodsOrder", "checkstyle:OverloadMethodsDeclarationOrder"
+        "checkstyle:DeclarationOrder", "checkstyle:MethodsOrder", "checkstyle:OverloadMethodsDeclarationOrder"
 })
 @Value
 @EqualsAndHashCode(doNotUseGetters = true)
@@ -171,6 +170,75 @@ public class Reflect {
             .stream()
             .collect(Collectors.toMap(Map.Entry::getValue, Map.Entry::getKey));
     private static final @NotNull Map<Class<?>, Function<Number, Object>> NUMBERS_CONVERTER = new HashMap<>();
+
+    // CACHES
+    private static final @NotNull ClassValue<List<Constructor<?>>> CLASS_CONSTRUCTORS_CACHE = new ClassValue<>() {
+
+        @Override
+        protected List<Constructor<?>> computeValue(final @NotNull Class<?> type) {
+            return List.of(type.getDeclaredConstructors());
+        }
+
+    };
+    private static final @NotNull ClassValue<Map<Kind, List<Field>>> CLASS_FIELDS_CACHE = new ClassValue<>() {
+
+        @Override
+        protected Map<Kind, List<Field>> computeValue(final @NotNull Class<?> type) {
+            final List<Field> fields = Collections.unmodifiableList(resolveTypeFields(type));
+            final List<Field> nonStatic = fields.stream()
+                    .filter(f -> !Modifier.isStatic(f.getModifiers()))
+                    .collect(Collectors.toUnmodifiableList());
+            return Map.of(
+                    Kind.INSTANCE, nonStatic.stream()
+                            .filter(f -> f.getDeclaringClass().equals(type))
+                            .collect(Collectors.toUnmodifiableList()),
+                    Kind.NON_STATIC, nonStatic,
+                    Kind.STATIC, fields.stream()
+                            .filter(f -> Modifier.isStatic(f.getModifiers()))
+                            .collect(Collectors.toUnmodifiableList()),
+                    Kind.ALL, fields
+            );
+        }
+
+    };
+    private static final @NotNull ClassValue<Map<Kind, List<Method>>> CLASS_METHODS_CACHE = new ClassValue<>() {
+
+        @Override
+        protected Map<Kind, List<Method>> computeValue(final @NotNull Class<?> type) {
+            final List<Method> methods = Collections.unmodifiableList(resolveTypeMethods(type));
+            final List<Method> nonStatic = methods.stream()
+                    .filter(f -> !Modifier.isStatic(f.getModifiers()))
+                    .collect(Collectors.toUnmodifiableList());
+            return Map.of(
+                    Kind.INSTANCE, nonStatic.stream()
+                            .filter(f -> f.getDeclaringClass().equals(type))
+                            .collect(Collectors.toUnmodifiableList()),
+                    Kind.NON_STATIC, nonStatic,
+                    Kind.STATIC, methods.stream()
+                            .filter(f -> Modifier.isStatic(f.getModifiers()))
+                            .collect(Collectors.toUnmodifiableList()),
+                    Kind.ALL, methods
+            );
+        }
+
+    };
+    private static final @NotNull ClassValue<Map<List<Object>, Method>> CLASS_METHODS_BY_PROPERTIES_CACHE =
+            new ClassValue<>() {
+
+                @Override
+                protected Map<List<Object>, Method> computeValue(final @NotNull Class<?> type) {
+                    return new ConcurrentHashMap<>();
+                }
+
+            };
+    private static final @NotNull ClassValue<Object[]> ENUM_VALUES_CACHE = new ClassValue<>() {
+
+        @Override
+        protected Object[] computeValue(final @NotNull Class<?> type) {
+            return Reflect.on(type).invoke("values").get();
+        }
+
+    };
 
     static {
         NUMBERS_CONVERTER.put(byte.class, Number::byteValue);
@@ -404,7 +472,7 @@ public class Reflect {
      * @return the constructors
      */
     public @NotNull List<Constructor<?>> getConstructors() {
-        return Arrays.asList(getObjectClass().getDeclaredConstructors());
+        return CLASS_CONSTRUCTORS_CACHE.get(getObjectClass());
     }
 
     /*
@@ -544,11 +612,9 @@ public class Reflect {
      * @return the value of the field
      */
     public @NotNull Reflect getInstance(final @NotNull String name, final Object orElse) {
-        try {
-            return get(getInstanceField(name), orElse);
-        } catch (ReflectException ignored) {
-            return new Reflect(orElse == null ? null : orElse.getClass(), orElse);
-        }
+        return findInstanceField(name)
+                .flatMap(this::tryGet)
+                .orElseGet(() -> new Reflect(orElse == null ? null : orElse.getClass(), orElse));
     }
 
     /**
@@ -559,11 +625,9 @@ public class Reflect {
      * @return the value of the field
      */
     public @NotNull Reflect getNonStatic(final @NotNull String name, final Object orElse) {
-        try {
-            return get(getNonStaticField(name), orElse);
-        } catch (ReflectException ignored) {
-            return new Reflect(orElse == null ? null : orElse.getClass(), orElse);
-        }
+        return findNonStaticField(name)
+                .flatMap(this::tryGet)
+                .orElseGet(() -> new Reflect(orElse == null ? null : orElse.getClass(), orElse));
     }
 
     /**
@@ -574,11 +638,9 @@ public class Reflect {
      * @return the value of the field
      */
     public @NotNull Reflect getStatic(final @NotNull String name, final Object orElse) {
-        try {
-            return get(getStaticField(name), orElse);
-        } catch (ReflectException ignored) {
-            return new Reflect(orElse == null ? null : orElse.getClass(), orElse);
-        }
+        return findStaticField(name)
+                .flatMap(this::tryGet)
+                .orElseGet(() -> new Reflect(orElse == null ? null : orElse.getClass(), orElse));
     }
 
     /**
@@ -589,11 +651,9 @@ public class Reflect {
      * @return the value of the field
      */
     public @NotNull Reflect get(final @NotNull String name, final Object orElse) {
-        try {
-            return get(getField(name), orElse);
-        } catch (ReflectException ignored) {
-            return new Reflect(orElse == null ? null : orElse.getClass(), orElse);
-        }
+        return findField(name)
+                .flatMap(this::tryGet)
+                .orElseGet(() -> new Reflect(orElse == null ? null : orElse.getClass(), orElse));
     }
 
     /**
@@ -604,11 +664,9 @@ public class Reflect {
      * @return the value of the field
      */
     public @NotNull Reflect get(final @NotNull Predicate<Field> predicate, final Object orElse) {
-        try {
-            return get(getField(predicate), orElse);
-        } catch (ReflectException ignored) {
-            return new Reflect(orElse == null ? null : orElse.getClass(), orElse);
-        }
+        return findField(predicate)
+                .flatMap(this::tryGet)
+                .orElseGet(() -> new Reflect(orElse == null ? null : orElse.getClass(), orElse));
     }
 
     /**
@@ -619,11 +677,7 @@ public class Reflect {
      * @return the value of the field
      */
     public @NotNull Reflect get(final @NotNull Field field, final Object orElse) {
-        try {
-            return get(field);
-        } catch (ReflectException ignored) {
-            return new Reflect(field.getGenericType(), cast(field.getType(), orElse));
-        }
+        return tryGet(field).orElseGet(() -> new Reflect(field.getGenericType(), cast(field.getType(), orElse)));
     }
 
     /**
@@ -689,11 +743,17 @@ public class Reflect {
      * @throws ReflectException if an error occurs while getting the value
      */
     public @NotNull Reflect get(final @NotNull Field field) {
+        return tryGet(field).orElseThrow(() ->
+                new ReflectException("Could not get value of field '%s' from %s", field.getName(), object)
+        );
+    }
+
+    private @NotNull Optional<Reflect> tryGet(final @NotNull Field field) {
         try {
             setAccessible(field);
-            return new Reflect(field.getGenericType(), field.get(object));
+            return Optional.of(new Reflect(field.getGenericType(), field.get(object)));
         } catch (IllegalAccessException e) {
-            throw new ReflectException(e, "Could not get value of field '%s' from %s", field.getName(), object);
+            return Optional.empty();
         }
     }
 
@@ -705,14 +765,7 @@ public class Reflect {
      * @throws ReflectException if no field was found
      */
     public @NotNull Field getInstanceField(final @NotNull String name) {
-        try {
-            final Class<?> objectClass = getObjectClass();
-            return getField(f -> f.getDeclaringClass().equals(objectClass)
-                    && !Modifier.isStatic(f.getModifiers())
-                    && f.getName().equals(name));
-        } catch (ReflectException e) {
-            throw ReflectException.cannotFindField(getType(), name);
-        }
+        return findInstanceField(name).orElseThrow(() -> ReflectException.cannotFindField(getType(), name));
     }
 
     /**
@@ -723,11 +776,7 @@ public class Reflect {
      * @throws ReflectException if no field was found
      */
     public @NotNull Field getNonStaticField(final @NotNull String name) {
-        try {
-            return getField(f -> !Modifier.isStatic(f.getModifiers()) && f.getName().equals(name));
-        } catch (ReflectException e) {
-            throw ReflectException.cannotFindField(getType(), name);
-        }
+        return findNonStaticField(name).orElseThrow(() -> ReflectException.cannotFindField(getType(), name));
     }
 
     /**
@@ -738,11 +787,7 @@ public class Reflect {
      * @throws ReflectException if no field was found
      */
     public @NotNull Field getStaticField(final @NotNull String name) {
-        try {
-            return getField(f -> Modifier.isStatic(f.getModifiers()) && f.getName().equals(name));
-        } catch (ReflectException e) {
-            throw ReflectException.cannotFindField(getType(), name);
-        }
+        return findStaticField(name).orElseThrow(() -> ReflectException.cannotFindField(getType(), name));
     }
 
     /**
@@ -753,11 +798,7 @@ public class Reflect {
      * @throws ReflectException if no field was found
      */
     public @NotNull Field getField(final @NotNull String name) {
-        try {
-            return getField(f -> f.getName().equals(name));
-        } catch (ReflectException e) {
-            throw ReflectException.cannotFindField(getType(), name);
-        }
+        return findField(name).orElseThrow(() -> ReflectException.cannotFindField(getType(), name));
     }
 
     /**
@@ -768,7 +809,61 @@ public class Reflect {
      * @throws ReflectException if no field was found
      */
     public @NotNull Field getField(final @NotNull Predicate<Field> predicate) {
-        return getFields(predicate).stream().findFirst().orElseThrow(() -> ReflectException.cannotFindField(getType()));
+        return findField(predicate).orElseThrow(() -> ReflectException.cannotFindField(getType()));
+    }
+
+    /**
+     * Searches the non-static field with the given name (not including inherited fields).
+     *
+     * @param name the name of the field
+     * @return the field (if found)
+     */
+    public @NotNull Optional<Field> findInstanceField(final @NotNull String name) {
+        return findField(Kind.INSTANCE, f -> f.getName().equals(name));
+    }
+
+    /**
+     * Searches the non-static field with the given name.
+     *
+     * @param name the name of the field
+     * @return the field (if found)
+     */
+    public @NotNull Optional<Field> findNonStaticField(final @NotNull String name) {
+        return findField(Kind.NON_STATIC, f -> f.getName().equals(name));
+    }
+
+    /**
+     * Searches the static field with the given name.
+     *
+     * @param name the name of the field
+     * @return the field (if found)
+     */
+    public @NotNull Optional<Field> findStaticField(final @NotNull String name) {
+        return findField(Kind.STATIC, f -> f.getName().equals(name));
+    }
+
+    /**
+     * Searches the field with the given name.
+     *
+     * @param name the name of the field
+     * @return the field (if found)
+     */
+    public @NotNull Optional<Field> findField(final @NotNull String name) {
+        return findField(f -> f.getName().equals(name));
+    }
+
+    /**
+     * Searches the first field that matches the predicate.
+     *
+     * @param predicate the predicate
+     * @return the field (if found)
+     */
+    public @NotNull Optional<Field> findField(final @NotNull Predicate<Field> predicate) {
+        return findField(Kind.ALL, predicate);
+    }
+
+    private @NotNull Optional<Field> findField(final @NotNull Kind kind, final @NotNull Predicate<Field> predicate) {
+        return getFields(kind).stream().filter(predicate).findFirst();
     }
 
     /**
@@ -777,8 +872,7 @@ public class Reflect {
      * @return the fields
      */
     public @NotNull List<Field> getInstanceFields() {
-        final Class<?> objectClass = getObjectClass();
-        return getFields(f -> f.getDeclaringClass().equals(objectClass) && !Modifier.isStatic(f.getModifiers()));
+        return getFields(Kind.INSTANCE);
     }
 
     /**
@@ -787,7 +881,7 @@ public class Reflect {
      * @return the static fields
      */
     public @NotNull List<Field> getNonStaticFields() {
-        return getFields(f -> !Modifier.isStatic(f.getModifiers()));
+        return getFields(Kind.NON_STATIC);
     }
 
     /**
@@ -796,7 +890,7 @@ public class Reflect {
      * @return the static fields
      */
     public @NotNull List<Field> getStaticFields() {
-        return getFields(f -> Modifier.isStatic(f.getModifiers()));
+        return getFields(Kind.STATIC);
     }
 
     /**
@@ -815,17 +909,24 @@ public class Reflect {
      * @return the fields
      */
     public @NotNull List<Field> getFields() {
-        List<Field> fields = new ArrayList<>();
-        Class<?> objectClass = getObjectClass();
-        while (objectClass != null) {
-            fields.addAll(Arrays.asList(objectClass.getDeclaredFields()));
-            Arrays.stream(objectClass.getInterfaces())
-                    .map(Class::getDeclaredFields)
-                    .flatMap(Arrays::stream)
-                    .forEach(fields::add);
-            objectClass = objectClass.getSuperclass();
+        return getFields(Kind.ALL);
+    }
+
+    private @NotNull List<Field> getFields(final @NotNull Kind kind) {
+        return CLASS_FIELDS_CACHE.get(getObjectClass()).get(kind);
+    }
+
+    private static @NotNull List<Field> resolveTypeFields(@NotNull Class<?> type) {
+        final Set<Field> fields = new LinkedHashSet<>();
+        while (type != null) {
+            fields.addAll(Arrays.asList(type.getDeclaredFields()));
+            Arrays.stream(type.getInterfaces())
+                    .map(CLASS_FIELDS_CACHE::get)
+                    .map(m -> m.get(Kind.ALL))
+                    .forEach(fields::addAll);
+            type = type.getSuperclass();
         }
-        return fields;
+        return new ArrayList<>(fields);
     }
 
     /*
@@ -1026,9 +1127,7 @@ public class Reflect {
             final @Nullable String name,
             final @Nullable Class<?> @NotNull ... parameterTypes
     ) {
-        final Class<?> objectClass = getObjectClass();
-        return getMethodHelper(m -> m.getDeclaringClass().equals(objectClass)
-                && !Modifier.isStatic(m.getModifiers()), returnType, name, parameterTypes);
+        return getMethodHelper(Kind.INSTANCE, returnType, name, parameterTypes);
     }
 
     /**
@@ -1045,7 +1144,7 @@ public class Reflect {
             final @Nullable String name,
             final @Nullable Class<?> @NotNull ... parameterTypes
     ) {
-        return getMethodHelper(m -> !Modifier.isStatic(m.getModifiers()), returnType, name, parameterTypes);
+        return getMethodHelper(Kind.NON_STATIC, returnType, name, parameterTypes);
     }
 
     /**
@@ -1062,7 +1161,7 @@ public class Reflect {
             final @Nullable String name,
             final @Nullable Class<?> @NotNull ... parameterTypes
     ) {
-        return getMethodHelper(m -> Modifier.isStatic(m.getModifiers()), returnType, name, parameterTypes);
+        return getMethodHelper(Kind.STATIC, returnType, name, parameterTypes);
     }
 
     /**
@@ -1079,23 +1178,30 @@ public class Reflect {
             final @Nullable String name,
             final @Nullable Class<?> @NotNull ... parameterTypes
     ) {
-        return getMethodHelper(m -> true, returnType, name, parameterTypes);
+        return getMethodHelper(Kind.ALL, returnType, name, parameterTypes);
     }
 
     private @NotNull Method getMethodHelper(
-            final @NotNull Predicate<Method> validator,
+            final @NotNull Kind kind,
             final @Nullable Class<?> returnType,
             final @Nullable String name,
             final @Nullable Class<?> @NotNull ... parameterTypes
     ) {
-        return ReflectUtils.findExecutable(
-                getMethods(m ->
-                        (name == null || m.getName().equalsIgnoreCase(name))
-                                && (returnType == null || ReflectUtils.extendsType(m.getReturnType(), returnType))
-                                && validator.test(m)
-                ),
+        final Class<?> receiver = getObjectClass();
+        final List<Object> key = methodKey(kind, returnType, name, parameterTypes);
+        final Map<List<Object>, Method> cache = CLASS_METHODS_BY_PROPERTIES_CACHE.get(receiver);
+
+        Method method = cache.get(key);
+        if (method != null) return method;
+
+        method = ReflectUtils.findExecutable(
+                getMethods(kind, m -> (name == null || m.getName().equalsIgnoreCase(name))
+                        && (returnType == null || ReflectUtils.extendsType(m.getReturnType(), returnType))),
                 parameterTypes
         ).orElseThrow(() -> ReflectException.cannotFindMethod(getType(), returnType, name, parameterTypes));
+
+        if (isSafeToRetain(receiver, key)) cache.put(key, method);
+        return method;
     }
 
     /**
@@ -1116,8 +1222,7 @@ public class Reflect {
      * @return the methods
      */
     public @NotNull List<Method> getInstanceMethods() {
-        final Class<?> objectClass = getObjectClass();
-        return getMethods(m -> m.getDeclaringClass().equals(objectClass) && !Modifier.isStatic(m.getModifiers()));
+        return getMethods(Kind.INSTANCE);
     }
 
     /**
@@ -1126,7 +1231,7 @@ public class Reflect {
      * @return the methods
      */
     public @NotNull List<Method> getNonStaticMethods() {
-        return getMethods(m -> !Modifier.isStatic(m.getModifiers()));
+        return getMethods(Kind.NON_STATIC);
     }
 
     /**
@@ -1135,7 +1240,7 @@ public class Reflect {
      * @return the methods
      */
     public @NotNull List<Method> getStaticMethods() {
-        return getMethods(m -> Modifier.isStatic(m.getModifiers()));
+        return getMethods(Kind.STATIC);
     }
 
     /**
@@ -1154,26 +1259,37 @@ public class Reflect {
      * @return the methods
      */
     public @NotNull List<Method> getMethods() {
-        List<Method> methods = new ArrayList<>();
-        Class<?> objectClass = getObjectClass();
-        while (objectClass != null) {
-            List<Method> list = sortMethods(Arrays.stream(objectClass.getDeclaredMethods()))
-                    .collect(Collectors.toList());
-            methods.addAll(list);
-            sortMethods(Arrays.stream(objectClass.getInterfaces())
-                    .map(Class::getDeclaredMethods)
-                    .flatMap(Arrays::stream))
-                    .forEach(methods::add);
-            objectClass = objectClass.getSuperclass();
-        }
-        methods.removeIf(Method::isSynthetic);
-        return methods;
+        return getMethods(Kind.ALL);
+    }
+
+    private @NotNull List<Method> getMethods(final @NotNull Kind kind, final @NotNull Predicate<Method> predicate) {
+        return getMethods(kind).stream().filter(predicate).collect(Collectors.toList());
+    }
+
+    private @NotNull List<Method> getMethods(final @NotNull Kind kind) {
+        return CLASS_METHODS_CACHE.get(getObjectClass()).get(kind);
     }
 
     private static @NotNull Stream<Method> sortMethods(final @NotNull Stream<Method> methods) {
         return methods.sorted(Comparator.<Method, Boolean>comparing(m -> Modifier.isStatic(m.getModifiers()))
                 .thenComparing(Method::getName)
                 .thenComparing(Method::getParameterCount));
+    }
+
+    private static @NotNull List<Method> resolveTypeMethods(Class<?> type) {
+        Set<Method> methods = new LinkedHashSet<>();
+        while (type != null) {
+            List<Method> list = sortMethods(Arrays.stream(type.getDeclaredMethods()))
+                    .collect(Collectors.toList());
+            methods.addAll(list);
+            Arrays.stream(type.getInterfaces())
+                    .map(CLASS_METHODS_CACHE::get)
+                    .map(m -> m.get(Kind.ALL))
+                    .forEach(methods::addAll);
+            type = type.getSuperclass();
+        }
+        methods.removeIf(Method::isSynthetic);
+        return new ArrayList<>(methods);
     }
 
     /*
@@ -1238,10 +1354,9 @@ public class Reflect {
      * @return the enum values
      * @throws ReflectException if the type is not an enum
      */
-    public <E extends Enum<E>> @NotNull Set<E> values() {
+    public <E extends Enum<E>> @NotNull List<E> values() {
         checkEnum();
-        E[] values = invoke("values").get();
-        return new HashSet<>(Arrays.asList(values));
+        return List.of((E[]) ENUM_VALUES_CACHE.get(getObjectClass()));
     }
 
     /**
@@ -1385,17 +1500,63 @@ public class Reflect {
      * @param parameters the parameters
      * @return the type of the parameters
      */
-    public static @Nullable Class<?> @NotNull [] getParameterTypes(final @Nullable Object @NotNull ... parameters) {
+    public static Class<?> @NotNull [] getParameterTypes(final @Nullable Object @NotNull ... parameters) {
         return Arrays.stream(parameters)
                 .map(p -> p == null ? null : p.getClass())
                 .toArray(Class<?>[]::new);
     }
 
+    /**
+     * Checks whether the given key is safe to retain in the {@link #CLASS_METHODS_BY_PROPERTIES_CACHE} cache.
+     * <br>
+     * A key is considered safe if <b>all the types</b> are reachable
+     * (meaning they have a common class loader ancestor) with the <b>receiver class</b>.
+     *
+     * @param receiver the receiver class
+     * @param key      the key
+     * @return {@code true} if the key is safe to retain
+     */
+    static boolean isSafeToRetain(final @NotNull Class<?> receiver, final @NotNull List<Object> key) {
+        final ClassLoader from = receiver.getClassLoader();
+        // Kind, name, returnType, parameterTypes
+        for (int i = 2; i < key.size(); i++) {
+            final Object type = key.get(i);
+            if (type != null && !isLoaderReachable(((Class<?>) type).getClassLoader(), from)) return false;
+        }
+        return true;
+    }
+
+    private static boolean isLoaderReachable(final @Nullable ClassLoader target, @Nullable ClassLoader from) {
+        if (target == null) return true;
+        while (from != null) {
+            if (from == target) return true;
+            from = from.getParent();
+        }
+        return false;
+    }
+
+    private static @NotNull List<Object> methodKey(
+            final @NotNull Kind kind,
+            final @Nullable Class<?> returnType,
+            final @Nullable String name,
+            final @Nullable Class<?> @NotNull ... parameterTypes
+    ) {
+        final Object[] key = new Object[3 + parameterTypes.length];
+        key[0] = kind.ordinal();
+        key[1] = name == null ? null : name.toLowerCase(Locale.ROOT);
+        key[2] = returnType;
+        System.arraycopy(parameterTypes, 0, key, 3, parameterTypes.length);
+        return Arrays.asList(key);
+    }
+
     private static void setAccessible(final @NotNull AccessibleObject object) {
-        AccessController.doPrivileged((PrivilegedAction<Void>) () -> {
-            object.setAccessible(true);
-            return null;
-        });
+        if (!object.trySetAccessible())
+            throw new ReflectException("Could not set accessible object: %s", object);
+    }
+
+    private enum Kind {
+        INSTANCE, NON_STATIC, STATIC, ALL
+
     }
 
 }

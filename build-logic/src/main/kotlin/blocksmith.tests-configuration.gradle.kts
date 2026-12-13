@@ -11,7 +11,7 @@ val sourceSets = listOf("integration", "functional")
 
 testing {
     suites {
-        val test by getting(JvmTestSuite::class) {
+        val test = named<JvmTestSuite>("test") {
             useJUnitJupiter()
         }
 
