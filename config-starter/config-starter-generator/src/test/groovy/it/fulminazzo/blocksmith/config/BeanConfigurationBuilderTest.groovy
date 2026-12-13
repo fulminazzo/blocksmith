@@ -1,24 +1,25 @@
+//file:noinspection GroovyAccessibility
 package it.fulminazzo.blocksmith.config
 
 import com.github.javaparser.StaticJavaParser
 import com.github.javaparser.ast.NodeList
-import com.github.javaparser.ast.body.BodyDeclaration
-import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration
-import com.github.javaparser.ast.body.FieldDeclaration
-import com.github.javaparser.ast.body.MethodDeclaration
-import com.github.javaparser.ast.body.VariableDeclarator
+import com.github.javaparser.ast.body.*
 import com.github.javaparser.ast.expr.DoubleLiteralExpr
 import com.github.javaparser.ast.expr.Expression
 import com.github.javaparser.ast.expr.MethodCallExpr
 import com.github.javaparser.ast.expr.NameExpr
 import it.fulminazzo.blocksmith.reflect.Reflect
+import org.gradle.api.logging.Logger
+import org.gradle.api.logging.Logging
 import spock.lang.Specification
 
 class BeanConfigurationBuilderTest extends Specification {
+    private static final Logger LOGGER = Logging.getLogger(BeanConfigurationBuilder.class)
+
     private BeanConfigurationBuilder builder
 
     void setup() {
-        builder = new BeanConfigurationBuilder([:], new ClassOrInterfaceDeclaration(), [:])
+        builder = new BeanConfigurationBuilder(LOGGER, [:], new ClassOrInterfaceDeclaration(), [:])
     }
 
     def 'test that parseVersion of version class field updates initializer'() {
@@ -75,7 +76,7 @@ class BeanConfigurationBuilderTest extends Specification {
         classDeclaration.addMember(new ClassOrInterfaceDeclaration().setInterface(true).setName('NestedInterface'))
 
         when:
-        def builder = new BeanConfigurationBuilder([:], classDeclaration, [:])
+        def builder = new BeanConfigurationBuilder(LOGGER, [:], classDeclaration, [:])
 
         then:
         builder.nestedClasses['NestedClass'] == nested

@@ -22,7 +22,7 @@ import it.fulminazzo.blocksmith.structure.Pair;
 import it.fulminazzo.blocksmith.util.StringUtils;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.slf4j.Slf4j;
+import org.gradle.api.logging.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,7 +42,6 @@ import static com.github.javaparser.utils.Utils.isNullOrEmpty;
  * A builder to generate a Java bean from a configuration file.
  */
 @SuppressWarnings("unchecked")
-@Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public final class BeanConfigurationBuilder {
     private static final @NotNull List<String> USER_PROVIDED_CONFIG_FIELD_COMMENTS = Arrays.asList(
@@ -73,6 +72,10 @@ public final class BeanConfigurationBuilder {
             Setter.class, Data.class, Value.class
     ).map(Class::getSimpleName).toArray(String[]::new);
 
+    @NotNull Logger logger;
+
+    @Nullable String path;
+
     @NotNull Map<CommentKey, Object> data;
 
     @NotNull ClassOrInterfaceDeclaration root;
@@ -84,15 +87,38 @@ public final class BeanConfigurationBuilder {
     /**
      * Instantiates a new Bean configuration builder.
      *
+     * @param logger  the logger
      * @param data    the data
      * @param root    the root
      * @param imports the imports
      */
     BeanConfigurationBuilder(
+            final @NotNull Logger logger,
             final @NotNull Map<CommentKey, Object> data,
             final @NotNull ClassOrInterfaceDeclaration root,
             final @NotNull Map<String, ImportDeclaration> imports
     ) {
+        this(logger, null, data, root, imports);
+    }
+
+    /**
+     * Instantiates a new Bean configuration builder.
+     *
+     * @param logger  the logger
+     * @param path    the path
+     * @param data    the data
+     * @param root    the root
+     * @param imports the imports
+     */
+    BeanConfigurationBuilder(
+            final @NotNull Logger logger,
+            final @Nullable String path,
+            final @NotNull Map<CommentKey, Object> data,
+            final @NotNull ClassOrInterfaceDeclaration root,
+            final @NotNull Map<String, ImportDeclaration> imports
+    ) {
+        this.logger = logger;
+        this.path = path;
         this.data = data;
         this.root = root;
         this.imports = imports;
@@ -171,15 +197,23 @@ public final class BeanConfigurationBuilder {
     void parseNestedConfig(final @NotNull CommentKey key, final @NotNull Map<CommentKey, Object> data) {
         final String propertyName = key.getKey();
         final String nestedClassName = capitalize(propertyName);
+        final String path = (this.path == null ? "" : this.path + ".") + propertyName;
 
         final FieldDeclaration existingField = fields.get(propertyName);
-        if (existingField != null) {
+        if (existingField != null && existingField.getVariables().isNonEmpty()) {
             String fieldType = existingField.getElementType().toString();
             if (imports.values().stream()
                     .map(ImportDeclaration::getName)
                     .map(Name::getIdentifier)
                     .anyMatch(fieldType::equals)
             ) {
+                logger.lifecycle(
+                        "Skipping generation of field '{}' (path: {}) with user-defined type '{}'. "
+                                + "To force re-generation, either delete the field or its type import.",
+                        propertyName,
+                        path,
+                        fieldType
+                );
                 if (!existingField.hasJavaDocComment())
                     existingField.setJavadocComment(String.join("\n", USER_PROVIDED_CONFIG_FIELD_COMMENTS));
                 generateField(key, fieldType);
@@ -203,7 +237,7 @@ public final class BeanConfigurationBuilder {
                     root.addMember(nc);
                     return nc;
                 });
-        new BeanConfigurationBuilder(data, nestedClass, imports).parse();
+        new BeanConfigurationBuilder(logger, path, data, nestedClass, imports).parse();
     }
 
     /**
@@ -444,13 +478,14 @@ public final class BeanConfigurationBuilder {
      * @throws IOException in case of any errors
      */
     public static @NotNull File generate(
+            final @NotNull Logger logger,
             final @NotNull File configurationFile,
             final @NotNull File sourceDirectory,
             final @NotNull String packageName,
             final @NotNull String className
     ) throws IOException {
         ConfigurationAdapter configurationAdapter = ConfigurationAdapter.newAdapter(
-                log,
+                logger,
                 ConfigurationFormat.fromExtension(configurationFile.getName())
         );
         final Map<CommentKey, Object> data = configurationAdapter.loadWithComments(configurationFile);
@@ -474,6 +509,7 @@ public final class BeanConfigurationBuilder {
                 .orElseGet(() -> compilationUnit.addClass(className).setPublic(true).setFinal(true));
 
         final BeanConfigurationBuilder builder = new BeanConfigurationBuilder(
+                logger,
                 data,
                 root,
                 imports
