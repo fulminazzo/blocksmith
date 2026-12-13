@@ -1,17 +1,17 @@
 package it.fulminazzo.blocksmith;
 
 import it.fulminazzo.blocksmith.config.Comment;
+import it.fulminazzo.blocksmith.config.MyDatabaseConfig;
 import it.fulminazzo.blocksmith.config.MyServerConfig;
-import lombok.Getter;
-import lombok.Setter;
+import it.fulminazzo.blocksmith.validation.annotation.Alphabetical;
+import it.fulminazzo.blocksmith.validation.annotation.NonNull;
 import lombok.Value;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import it.fulminazzo.blocksmith.validation.annotation.*;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.ArrayList;
 
 /**
  * The blocksmith configuration
@@ -19,12 +19,6 @@ import java.util.ArrayList;
 @Value
 public class BlocksmithEnhancedConfigExternalConfigClasses {
 
-    /**
-     * This field has remained untouched by Blocksmith,
-     * assuming the user has specified a custom configuration section bean.
-     * If this is not the case, either remove the import or the field
-     * and re-generate the configuration class.
-     */
     @Comment({
             "Server settings of the application.",
             "Set these accordingly!"
@@ -45,5 +39,20 @@ public class BlocksmithEnhancedConfigExternalConfigClasses {
 
     @Nullable
     private Object lastUpdate = null;
+
+    private Applications applications = new Applications();
+
+    public static final class Applications {
+
+        /**
+         * The database configuration.
+         */
+        @NotNull
+        @NonNull
+        private MyDatabaseConfig database;
+
+        private MyBrokerConfig broker;
+
+    }
 
 }

@@ -14,7 +14,7 @@ import org.gradle.api.logging.Logging
 import spock.lang.Specification
 
 class BeanConfigurationBuilderTest extends Specification {
-    private static final Logger LOGGER = Logging.getLogger(BeanConfigurationBuilder.class)
+    private static final Logger LOGGER = Logging.getLogger(BeanConfigurationBuilder)
 
     private BeanConfigurationBuilder builder
 

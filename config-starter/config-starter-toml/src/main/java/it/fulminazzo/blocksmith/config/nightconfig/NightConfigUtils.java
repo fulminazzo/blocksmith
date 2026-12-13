@@ -32,7 +32,7 @@ public final class NightConfigUtils {
      *
      * @param configuration the configuration
      */
-    @SuppressFBWarnings("DMI_ENTRY_SETS_MAY_REUSE_ENTRY_OBJECTS") // these are NOT maps!
+    @SuppressFBWarnings(value = "DMI_ENTRY_SETS_MAY_REUSE_ENTRY_OBJECTS", justification = "These are NOT maps!")
     public static void fixPropertyNames(final @NotNull Config configuration) {
         for (Config.Entry entry : new HashSet<>(configuration.entrySet())) {
             String key = entry.getKey();
