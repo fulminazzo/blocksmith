@@ -17,4 +17,6 @@ spotbugs {
 tasks.withType<com.github.spotbugs.snom.SpotBugsTask> {
     reports.create("html") { required = true }
     reports.create("xml") { required = true }
+    // only enable SpotBugs on main source sets
+    enabled = name == "spotbugsMain"
 }
