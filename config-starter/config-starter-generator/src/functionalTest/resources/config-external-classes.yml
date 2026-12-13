@@ -1,0 +1,20 @@
+# Server settings of the application.
+# Set these accordingly!
+server:
+  host: 'localhost'
+  port: 8080
+
+applications:
+  database:
+    host: 'localhost'
+    port: 3376
+
+  broker:
+    host: 'localhost'
+    port: 5672
+
+# Name of the application
+name: 'blocksmith'
+authors: ['Fulminazzo']
+
+last-update: ~

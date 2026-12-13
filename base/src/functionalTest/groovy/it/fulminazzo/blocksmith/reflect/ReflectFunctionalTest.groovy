@@ -2,11 +2,7 @@ package it.fulminazzo.blocksmith.reflect
 
 import spock.lang.Specification
 
-import java.lang.reflect.Constructor
-import java.lang.reflect.Field
-import java.lang.reflect.Method
-import java.lang.reflect.Modifier
-import java.lang.reflect.Type
+import java.lang.reflect.*
 import java.util.concurrent.TimeUnit
 import java.util.function.Predicate
 
@@ -96,6 +92,22 @@ class ReflectFunctionalTest extends Specification {
 
     void cleanup() {
         resetStaticFields()
+    }
+
+    def 'test that getFields includes fields from transitive interfaces'() {
+        given:
+        def reflect = new Reflect(TransitiveInterfaceSubject, new TransitiveInterfaceSubject())
+
+        expect:
+        reflect.fields.contains(TransitiveParent.getDeclaredField('PARENT_FIELD'))
+    }
+
+    def 'test that getMethods includes methods from transitive interfaces'() {
+        given:
+        def reflect = new Reflect(TransitiveInterfaceSubject, new TransitiveInterfaceSubject())
+
+        expect:
+        reflect.methods.contains(TransitiveParent.getDeclaredMethod('parentMethod'))
     }
 
     def 'test that isBaseType returns #expected for #type'() {
@@ -915,7 +927,7 @@ class ReflectFunctionalTest extends Specification {
         TimeUnit              | 'valueOf'      | ['Invalid']                                  || { it -> Optional.empty() }
         TimeUnit              | 'valueOf'      | ['invalid']                                  || { it -> Optional.empty() }
         // values
-        TimeUnit              | 'values'       | []                                           || { it -> TimeUnit.values().toList().toSet() }
+        TimeUnit              | 'values'       | []                                           || { it -> TimeUnit.values().toList() }
         // getEnumClass
         TimeUnit              | 'getEnumClass' | []                                           || { it -> TimeUnit }
     }
@@ -1181,6 +1193,44 @@ class ReflectFunctionalTest extends Specification {
         String | 1
         String | 'a' as char
         String | new Object()
+    }
+
+    def 'test that isSafeToRetain returns true for classes loaded from child classloader'() {
+        given:
+        final receiver = Reflect
+
+        and:
+        def classLoader = new URLClassLoader([
+                new File('build/classes/java/functionalTest/').toURI().toURL()
+        ] as URL[], receiver.classLoader)
+
+        and:
+        def clazz = classLoader.loadClass("${getClass().packageName}.loader.Test")
+
+        expect:
+        reflect.isSafeToRetain(receiver, [0, 'method', null, clazz])
+
+        cleanup:
+        classLoader?.close()
+    }
+
+    def 'test that isSafeToRetain returns false for classes loaded from different classloader'() {
+        given:
+        final receiver = Reflect
+
+        and:
+        def classLoader = new URLClassLoader([
+                new File('build/classes/java/functionalTest/').toURI().toURL()
+        ] as URL[], new URLClassLoader([] as URL[], null))
+
+        and:
+        def clazz = classLoader.loadClass("${getClass().packageName}.loader.Test")
+
+        expect:
+        !reflect.isSafeToRetain(receiver, [0, 'method', null, clazz])
+
+        cleanup:
+        classLoader?.close()
     }
 
     protected static void resetStaticFields() {
