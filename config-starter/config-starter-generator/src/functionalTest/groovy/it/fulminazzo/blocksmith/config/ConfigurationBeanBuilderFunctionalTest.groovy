@@ -4,8 +4,8 @@ import org.gradle.api.logging.Logger
 import org.gradle.api.logging.Logging
 import spock.lang.Specification
 
-class BeanConfigurationBuilderFunctionalTest extends Specification {
-    private static final Logger LOGGER = Logging.getLogger(BeanConfigurationBuilder)
+class ConfigurationBeanBuilderFunctionalTest extends Specification {
+    private static final Logger LOGGER = Logging.getLogger(ConfigurationBeanBuilder)
 
     def 'test generate of existing class with user-provided configuration bean'() {
         given:
@@ -16,7 +16,7 @@ class BeanConfigurationBuilderFunctionalTest extends Specification {
         def expected = new File('src/functionalTest/resources/it/fulminazzo/blocksmith/BlocksmithEnhancedConfigExternalConfigClassesExpected.java')
 
         when:
-        def file = BeanConfigurationBuilder.generate(LOGGER, configurationFile, sourceDirectory, packageName, className)
+        def file = ConfigurationBeanBuilder.generate(LOGGER, configurationFile, sourceDirectory, packageName, className)
 
         then:
         file.exists()
@@ -35,7 +35,7 @@ class BeanConfigurationBuilderFunctionalTest extends Specification {
         def expected = new File('src/functionalTest/resources/it/fulminazzo/blocksmith/BlocksmithEnhancedConfigVersion.java')
 
         when:
-        def file = BeanConfigurationBuilder.generate(LOGGER, configurationFile, sourceDirectory, packageName, className)
+        def file = ConfigurationBeanBuilder.generate(LOGGER, configurationFile, sourceDirectory, packageName, className)
 
         then:
         file.exists()
@@ -56,7 +56,7 @@ class BeanConfigurationBuilderFunctionalTest extends Specification {
         if (sourceDirectory.exists()) sourceDirectory.deleteDir()
 
         when:
-        def file = BeanConfigurationBuilder.generate(LOGGER, configurationFile, sourceDirectory, packageName, className)
+        def file = ConfigurationBeanBuilder.generate(LOGGER, configurationFile, sourceDirectory, packageName, className)
 
         then:
         file.exists()
@@ -74,7 +74,7 @@ class BeanConfigurationBuilderFunctionalTest extends Specification {
         def expected = new File('src/functionalTest/resources/it/fulminazzo/blocksmith/BlocksmithEnhancedConfig.java')
 
         when:
-        def file = BeanConfigurationBuilder.generate(LOGGER, configurationFile, sourceDirectory, packageName, className)
+        def file = ConfigurationBeanBuilder.generate(LOGGER, configurationFile, sourceDirectory, packageName, className)
 
         then:
         file.exists()
@@ -95,7 +95,7 @@ class BeanConfigurationBuilderFunctionalTest extends Specification {
         if (sourceDirectory.exists()) sourceDirectory.deleteDir()
 
         when:
-        def file = BeanConfigurationBuilder.generate(LOGGER, configurationFile, sourceDirectory, packageName, className)
+        def file = ConfigurationBeanBuilder.generate(LOGGER, configurationFile, sourceDirectory, packageName, className)
 
         then:
         file.exists()

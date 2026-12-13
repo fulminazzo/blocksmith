@@ -5,7 +5,7 @@ import com.github.javaparser.ast.expr.ArrayInitializerExpr
 import com.github.javaparser.ast.expr.IntegerLiteralExpr
 import com.github.javaparser.printer.SourcePrinter
 import com.github.javaparser.printer.configuration.DefaultPrinterConfiguration
-import it.fulminazzo.blocksmith.config.BeanConfigurationBuilder.BlocksmithVisitor
+import it.fulminazzo.blocksmith.config.ConfigurationBeanBuilder.BlocksmithVisitor
 import it.fulminazzo.blocksmith.reflect.Reflect
 import spock.lang.Specification
 

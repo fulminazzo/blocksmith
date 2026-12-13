@@ -33,7 +33,7 @@ abstract class GenerateConfigurationBean : DefaultTask() {
         val packageName = packageName.get()
         val sourceDirectory = classFile.parentFile.removeSuffix(packageName.replace('.', File.separatorChar))
 
-        BeanConfigurationBuilder.generate(
+        ConfigurationBeanBuilder.generate(
             logger,
             configurationFile.get().asFile,
             sourceDirectory,

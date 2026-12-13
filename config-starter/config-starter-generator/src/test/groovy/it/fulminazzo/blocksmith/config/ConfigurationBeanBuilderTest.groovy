@@ -13,13 +13,13 @@ import org.gradle.api.logging.Logger
 import org.gradle.api.logging.Logging
 import spock.lang.Specification
 
-class BeanConfigurationBuilderTest extends Specification {
-    private static final Logger LOGGER = Logging.getLogger(BeanConfigurationBuilder)
+class ConfigurationBeanBuilderTest extends Specification {
+    private static final Logger LOGGER = Logging.getLogger(ConfigurationBeanBuilder)
 
-    private BeanConfigurationBuilder builder
+    private ConfigurationBeanBuilder builder
 
     void setup() {
-        builder = new BeanConfigurationBuilder(LOGGER, [:], new ClassOrInterfaceDeclaration(), [:])
+        builder = new ConfigurationBeanBuilder(LOGGER, [:], new ClassOrInterfaceDeclaration(), [:])
     }
 
     def 'test that parseVersion of version class field updates initializer'() {
@@ -76,7 +76,7 @@ class BeanConfigurationBuilderTest extends Specification {
         classDeclaration.addMember(new ClassOrInterfaceDeclaration().setInterface(true).setName('NestedInterface'))
 
         when:
-        def builder = new BeanConfigurationBuilder(LOGGER, [:], classDeclaration, [:])
+        def builder = new ConfigurationBeanBuilder(LOGGER, [:], classDeclaration, [:])
 
         then:
         builder.nestedClasses['NestedClass'] == nested
@@ -404,7 +404,7 @@ class BeanConfigurationBuilderTest extends Specification {
         def member = Mock(type)
 
         expect:
-        BeanConfigurationBuilder.getMemberPriority(member) == expected
+        ConfigurationBeanBuilder.getMemberPriority(member) == expected
 
         where:
         type                        || expected
@@ -432,7 +432,7 @@ class BeanConfigurationBuilderTest extends Specification {
         expression.arguments >> new NodeList<>([Mock(Expression)] * arguments)
 
         expect:
-        !BeanConfigurationBuilder.isValidVersionInitializer(Object, expression)
+        !ConfigurationBeanBuilder.isValidVersionInitializer(Object, expression)
 
         where:
         arguments << [0, 2, 4]
@@ -453,7 +453,7 @@ class BeanConfigurationBuilderTest extends Specification {
         expression.nameAsString >> 'somethingElse'
 
         expect:
-        !BeanConfigurationBuilder.isValidVersionInitializer(Object, expression)
+        !ConfigurationBeanBuilder.isValidVersionInitializer(Object, expression)
     }
 
     def 'test that isValidVersionInitializer does not throw if scope name is #name'() {
@@ -468,7 +468,7 @@ class BeanConfigurationBuilderTest extends Specification {
         }
 
         expect:
-        !BeanConfigurationBuilder.isValidVersionInitializer(Object, expression)
+        !ConfigurationBeanBuilder.isValidVersionInitializer(Object, expression)
 
         where:
         name << [null, 'Mock']
@@ -480,7 +480,7 @@ class BeanConfigurationBuilderTest extends Specification {
         expression.scope >> Optional.empty()
 
         expect:
-        !BeanConfigurationBuilder.isValidVersionInitializer(Object, expression)
+        !ConfigurationBeanBuilder.isValidVersionInitializer(Object, expression)
     }
 
 }
