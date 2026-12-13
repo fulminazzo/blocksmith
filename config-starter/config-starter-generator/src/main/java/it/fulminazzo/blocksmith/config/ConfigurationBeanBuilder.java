@@ -20,7 +20,7 @@ import com.github.javaparser.printer.configuration.PrinterConfiguration;
 import com.github.javaparser.printer.configuration.imports.IntelliJImportOrderingStrategy;
 import it.fulminazzo.blocksmith.structure.Pair;
 import it.fulminazzo.blocksmith.util.StringUtils;
-import lombok.*;
+import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import org.gradle.api.logging.Logger;
 import org.jetbrains.annotations.NotNull;
@@ -34,7 +34,6 @@ import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static com.github.javaparser.utils.Utils.isNullOrEmpty;
 
@@ -43,7 +42,7 @@ import static com.github.javaparser.utils.Utils.isNullOrEmpty;
  */
 @SuppressWarnings("unchecked")
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-public final class BeanConfigurationBuilder {
+public final class ConfigurationBeanBuilder {
     private static final @NotNull List<String> USER_PROVIDED_CONFIG_FIELD_COMMENTS = Arrays.asList(
             "This field has remained untouched by Blocksmith,",
             "assuming the user has specified a custom configuration section bean.",
@@ -65,12 +64,12 @@ public final class BeanConfigurationBuilder {
     private static final @NotNull String GENERICS_FORMAT = "<%s>";
     private static final @NotNull Class<?> NULL_CLASS = Object.class;
 
-    private static final @NotNull String[] LOMBOK_GETTER_ANNOTATIONS = Stream.of(
-            Getter.class, Data.class, Value.class
-    ).map(Class::getSimpleName).toArray(String[]::new);
-    private static final @NotNull String[] LOMBOK_SETTER_ANNOTATIONS = Stream.of(
-            Setter.class, Data.class, Value.class
-    ).map(Class::getSimpleName).toArray(String[]::new);
+    private static final @NotNull String[] LOMBOK_GETTER_ANNOTATIONS = new String[]{
+            "Getter", "Data", "Value"
+    };
+    private static final @NotNull String[] LOMBOK_SETTER_ANNOTATIONS = new String[]{
+            "Setter", "Data", "Value"
+    };
 
     @NotNull Logger logger;
 
@@ -92,7 +91,7 @@ public final class BeanConfigurationBuilder {
      * @param root    the root
      * @param imports the imports
      */
-    BeanConfigurationBuilder(
+    ConfigurationBeanBuilder(
             final @NotNull Logger logger,
             final @NotNull Map<CommentKey, Object> data,
             final @NotNull ClassOrInterfaceDeclaration root,
@@ -110,7 +109,7 @@ public final class BeanConfigurationBuilder {
      * @param root    the root
      * @param imports the imports
      */
-    BeanConfigurationBuilder(
+    ConfigurationBeanBuilder(
             final @NotNull Logger logger,
             final @Nullable String path,
             final @NotNull Map<CommentKey, Object> data,
@@ -238,7 +237,7 @@ public final class BeanConfigurationBuilder {
                     root.addMember(nc);
                     return nc;
                 });
-        new BeanConfigurationBuilder(logger, path, data, nestedClass, imports).parse();
+        new ConfigurationBeanBuilder(logger, path, data, nestedClass, imports).parse();
     }
 
     /**
@@ -509,7 +508,7 @@ public final class BeanConfigurationBuilder {
         final ClassOrInterfaceDeclaration root = compilationUnit.getClassByName(className)
                 .orElseGet(() -> compilationUnit.addClass(className).setPublic(true).setFinal(true));
 
-        final BeanConfigurationBuilder builder = new BeanConfigurationBuilder(
+        final ConfigurationBeanBuilder builder = new ConfigurationBeanBuilder(
                 logger,
                 data,
                 root,
@@ -621,7 +620,7 @@ public final class BeanConfigurationBuilder {
     }
 
     private static void sortClass(final @NotNull ClassOrInterfaceDeclaration classDeclaration) {
-        classDeclaration.getMembers().sort(Comparator.comparingInt(BeanConfigurationBuilder::getMemberPriority));
+        classDeclaration.getMembers().sort(Comparator.comparingInt(ConfigurationBeanBuilder::getMemberPriority));
         classDeclaration.getMembers().stream()
                 .filter(BodyDeclaration::isClassOrInterfaceDeclaration)
                 .forEach(m -> sortClass((ClassOrInterfaceDeclaration) m));
