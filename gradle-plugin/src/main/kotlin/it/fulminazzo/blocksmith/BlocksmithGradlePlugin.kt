@@ -50,7 +50,7 @@ class BlocksmithGradlePlugin : Plugin<Project> {
                 )
                 val packageName = spec.packageName.orElse(
                     sourceDirectory.map {
-                        it.asFile
+                        it.dir(JAVA_DIRECTORY).asFile
                             .findMainPackagePath()
                             .toString().replace(File.separatorChar, '.')
                     }

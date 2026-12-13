@@ -11,7 +11,7 @@ class BlocksmithGradlePluginIntegrationTest extends Specification {
     private final Project project = ProjectBuilder.builder().build()
 
     void setup() {
-        new File(project.projectDir, "src/main/${PACKAGE_NAME.replace('.', '/')}").mkdirs()
+        new File(project.projectDir, "src/main/java/${PACKAGE_NAME.replace('.', '/')}").mkdirs()
     }
 
     def 'test that registerGenerateConfigurationBeanTask correctly registers task with default settings'() {
