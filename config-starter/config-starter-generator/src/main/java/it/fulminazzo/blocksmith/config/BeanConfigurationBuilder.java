@@ -201,11 +201,12 @@ public final class BeanConfigurationBuilder {
 
         final FieldDeclaration existingField = fields.get(propertyName);
         if (existingField != null && existingField.getVariables().isNonEmpty()) {
-            String fieldType = existingField.getElementType().toString();
+            Type fieldType = existingField.getElementType();
+            String fieldTypeName = fieldType.asClassOrInterfaceType().getNameAsString();
             if (imports.values().stream()
                     .map(ImportDeclaration::getName)
                     .map(Name::getIdentifier)
-                    .anyMatch(fieldType::equals)
+                    .anyMatch(fieldTypeName::equals)
             ) {
                 logger.lifecycle(
                         "Skipping generation of field '{}' (path: {}) with user-defined type '{}'. "
@@ -216,7 +217,7 @@ public final class BeanConfigurationBuilder {
                 );
                 if (!existingField.hasJavaDocComment())
                     existingField.setJavadocComment(String.join("\n", USER_PROVIDED_CONFIG_FIELD_COMMENTS));
-                generateField(key, fieldType);
+                generateField(key, fieldType.asString());
                 return;
             }
         }

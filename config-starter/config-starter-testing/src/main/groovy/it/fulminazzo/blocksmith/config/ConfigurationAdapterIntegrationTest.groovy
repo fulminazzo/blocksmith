@@ -335,7 +335,7 @@ abstract class ConfigurationAdapterIntegrationTest extends Specification {
 
     protected static Map<String, Object> renameMap(final Map<String, Object> map, final PropertyNamingStrategy strategy) {
         if (strategy == null) return map
-        for (def key in [*map.keySet()]) {
+        for (def key in [*map.keySet().toList()]) {
             def value = map.remove(key)
             if (value instanceof Map) value = renameMap(value, strategy)
             map.put(strategy.nameForField(null, null, key), value)
