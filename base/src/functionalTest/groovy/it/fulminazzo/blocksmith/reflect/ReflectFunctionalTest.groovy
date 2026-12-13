@@ -1,6 +1,5 @@
 package it.fulminazzo.blocksmith.reflect
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
 import spock.lang.Specification
 
 import java.lang.reflect.*
@@ -8,7 +7,6 @@ import java.util.concurrent.TimeUnit
 import java.util.function.Predicate
 
 @SuppressWarnings('GroovyAccessibility')
-@SuppressFBWarnings('NP_LOAD_OF_KNOWN_NULL_VALUE')
 class ReflectFunctionalTest extends Specification {
     private static final Constructor<?> CONSTRUCTOR = Person.getDeclaredConstructor(String, Integer)
 
