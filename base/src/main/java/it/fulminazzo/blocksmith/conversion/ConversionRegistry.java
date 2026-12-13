@@ -83,7 +83,14 @@ final class ConversionRegistry {
          * @return the function to convert the given type to the target type
          */
         public <R> @NotNull Optional<Converter<T, R>> getConverter(final @NotNull Class<R> target) {
-            return Optional.ofNullable((Converter<T, R>) converters.get(target));
+            Converter<T, ?> rawConverter = converters.get(target);
+            if (rawConverter == null)
+                for (Map.Entry<Class<?>, Converter<T, ?>> entry : converters.entrySet())
+                    if (entry.getKey().isAssignableFrom(target)) {
+                        rawConverter = entry.getValue();
+                        break;
+                    }
+            return Optional.ofNullable((Converter<T, R>) rawConverter);
         }
 
     }

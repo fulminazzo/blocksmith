@@ -7,6 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.*;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import static it.fulminazzo.blocksmith.reflect.Reflect.toWrapper;
@@ -18,6 +19,16 @@ import static it.fulminazzo.blocksmith.reflect.Reflect.toWrapper;
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ReflectUtils {
+    // CACHES
+    private static final @NotNull ClassValue<ConcurrentHashMap<Class<?>, Integer>> CLASS_HIERARCHY_DISTANCES_CACHE =
+            new ClassValue<>() {
+
+                @Override
+                protected ConcurrentHashMap<Class<?>, Integer> computeValue(final @NotNull Class<?> type) {
+                    return new ConcurrentHashMap<>();
+                }
+
+            };
 
     /**
      * Converts the given type to a {@link Class}.
@@ -100,6 +111,7 @@ public final class ReflectUtils {
     static boolean extendsType(final @NotNull Class<?> clazz, final @NotNull Type type) {
         Class<?> current = clazz;
         if (typeMatches(current, type)) return true;
+        if (type instanceof Class<?>) return false;
         while (current != null) {
             Type genericSuper = current.getGenericSuperclass();
             if (genericSuper != null && typeMatches(genericSuper, type)) return true;
@@ -121,7 +133,9 @@ public final class ReflectUtils {
      * @return {@code true} if they match
      */
     static boolean typeMatches(final @NotNull Type source, final @NotNull Type target) {
-        return scoreTypeMatching(source, target).isPresent();
+        if (target instanceof Class<?>)
+            return toWrapper((Class<?>) target).isAssignableFrom(toWrapper(toClass(source)));
+        else return scoreTypeMatching(source, target).isPresent();
     }
 
     /**
@@ -144,7 +158,7 @@ public final class ReflectUtils {
                 Class<?> type = parameter.getType();
                 if (remaining.size() == 1) {
                     Object last = remaining.get(0);
-                    if (last != null && extendsType(last.getClass(), type)) {
+                    if (type.isInstance(last)) {
                         flattened.add(last);
                         continue;
                     }
@@ -171,14 +185,25 @@ public final class ReflectUtils {
             final @NotNull Collection<E> executables,
             final @Nullable Class<?> @NotNull [] parameterTypes
     ) {
-        return executables.stream()
-                .map(e -> {
-                    OptionalInt score = parameterMatches(e.getParameters(), parameterTypes);
-                    return score.isPresent() ? Map.entry(e, score.getAsInt()) : null;
-                })
-                .filter(Objects::nonNull)
-                .max(Map.Entry.comparingByValue())
-                .map(Map.Entry::getKey);
+        E bestExecutable = null;
+        int bestScore = Integer.MIN_VALUE;
+
+        for (final E executable : executables) {
+            int count = executable.getParameterCount();
+            if (executable.isVarArgs() ? parameterTypes.length < count - 1 : parameterTypes.length != count)
+                continue;
+
+            OptionalInt score = parameterMatches(executable.getParameters(), parameterTypes);
+            if (score.isEmpty()) continue;
+
+            int value = score.getAsInt();
+            if (value > bestScore) {
+                bestExecutable = executable;
+                bestScore = value;
+            }
+        }
+
+        return Optional.ofNullable(bestExecutable);
     }
 
     /**
@@ -290,27 +315,29 @@ public final class ReflectUtils {
 
     private static int hierarchyDistance(final @NotNull Class<?> source, final @NotNull Class<?> target) {
         if (source.equals(target)) return 0;
-        Queue<Class<?>> queue = new LinkedList<>();
-        Map<Class<?>, Integer> distances = new HashMap<>();
-        queue.add(source);
-        distances.put(source, 0);
-        while (!queue.isEmpty()) {
-            Class<?> current = queue.poll();
-            int distance = distances.get(current);
+        return CLASS_HIERARCHY_DISTANCES_CACHE.get(source).computeIfAbsent(target, t -> {
+            Queue<Class<?>> queue = new LinkedList<>();
+            Map<Class<?>, Integer> distances = new HashMap<>();
+            queue.add(source);
+            distances.put(source, 0);
+            while (!queue.isEmpty()) {
+                Class<?> current = queue.poll();
+                int distance = distances.get(current);
 
-            List<Class<?>> parents = new ArrayList<>();
-            Class<?> superClass = current.getSuperclass();
-            if (superClass != null) parents.add(superClass);
-            parents.addAll(Arrays.asList(current.getInterfaces()));
-            for (Class<?> p : parents)
-                if (!distances.containsKey(p)) {
-                    int d = distance + 1;
-                    if (p.equals(target)) return d;
-                    distances.put(p, d);
-                    queue.add(p);
-                }
-        }
-        return Integer.MAX_VALUE; // fallback value in case of target = Object and source = Interface
+                List<Class<?>> parents = new ArrayList<>();
+                Class<?> superClass = current.getSuperclass();
+                if (superClass != null) parents.add(superClass);
+                parents.addAll(Arrays.asList(current.getInterfaces()));
+                for (Class<?> p : parents)
+                    if (!distances.containsKey(p)) {
+                        int d = distance + 1;
+                        if (p.equals(t)) return d;
+                        distances.put(p, d);
+                        queue.add(p);
+                    }
+            }
+            return 1 << 16; // fallback value in case of target = Object and source = Interface
+        });
     }
 
 }
