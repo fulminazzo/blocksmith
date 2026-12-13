@@ -1,5 +1,6 @@
 package it.fulminazzo.blocksmith.reflect
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
 import spock.lang.Specification
 
 import java.lang.reflect.*
@@ -7,6 +8,7 @@ import java.util.concurrent.TimeUnit
 import java.util.function.Predicate
 
 @SuppressWarnings('GroovyAccessibility')
+@SuppressFBWarnings('NP_LOAD_OF_KNOWN_NULL_VALUE')
 class ReflectFunctionalTest extends Specification {
     private static final Constructor<?> CONSTRUCTOR = Person.getDeclaredConstructor(String, Integer)
 
@@ -1236,28 +1238,6 @@ class ReflectFunctionalTest extends Specification {
     protected static void resetStaticFields() {
         SUPER_STATIC_FIELD.set(null, EXPECTED_SUPER_STATIC_FIELD_VALUE)
         STATIC_FIELD.set(null, EXPECTED_STATIC_FIELD_VALUE)
-    }
-
-    interface TransitiveParent {
-        String PARENT_FIELD = 'parent'
-
-        default String parentMethod() {
-            return PARENT_FIELD
-        }
-
-    }
-
-    interface TransitiveChild extends TransitiveParent {
-        String CHILD_FIELD = 'child'
-
-        default String childMethod() {
-            return CHILD_FIELD
-        }
-
-    }
-
-    final class TransitiveInterfaceSubject implements TransitiveChild {
-
     }
 
 }
