@@ -1,18 +1,16 @@
 package it.fulminazzo.blocksmith.config
 
+import org.gradle.api.Named
 import org.gradle.api.provider.Property
+import javax.inject.Inject
 
 /**
  * Holds settings for a configuration bean generation request.
  *
  * @constructor Creates a new ConfigurationBeanSpec
+ * @property className the name of the class to generate
  */
-abstract class ConfigurationBeanSpec {
-
-    /**
-     * The name of the class to generate.
-     */
-    abstract val className: Property<String>
+abstract class ConfigurationBeanSpec @Inject constructor(private val className: String) : Named {
 
     /**
      * The package where the class will be generated
@@ -39,6 +37,8 @@ abstract class ConfigurationBeanSpec {
         configurationFile.convention(DEFAULT_CONFIGURATION_FILE)
         sourceDirectory.convention(DEFAULT_SOURCE_DIRECTORY)
     }
+
+    override fun getName(): String = className
 
     companion object {
         private const val DEFAULT_CONFIGURATION_FILE = "config.yml"

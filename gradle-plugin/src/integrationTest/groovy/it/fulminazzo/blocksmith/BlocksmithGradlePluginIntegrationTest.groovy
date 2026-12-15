@@ -21,8 +21,7 @@ class BlocksmithGradlePluginIntegrationTest extends Specification {
         final configurationFile = 'config.yml'
 
         and:
-        def spec = project.objects.newInstance(ConfigurationBeanSpec)
-        spec.className.set(className)
+        def spec = project.objects.newInstance(ConfigurationBeanSpec, className)
 
         when:
         def task = BlocksmithGradlePlugin.registerGenerateConfigurationBeanTask(project, spec).get()
@@ -56,8 +55,7 @@ class BlocksmithGradlePluginIntegrationTest extends Specification {
         final configurationFile = 'testing/config.yml'
 
         and:
-        def spec = project.objects.newInstance(ConfigurationBeanSpec)
-        spec.className.set(className)
+        def spec = project.objects.newInstance(ConfigurationBeanSpec, className)
         spec.packageName.set(PACKAGE_NAME)
         spec.configurationFile.set(configurationFile)
         spec.sourceDirectory.set(sourceDirectory)

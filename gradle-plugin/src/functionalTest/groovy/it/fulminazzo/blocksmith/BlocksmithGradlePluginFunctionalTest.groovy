@@ -20,7 +20,9 @@ class BlocksmithGradlePluginFunctionalTest extends Specification {
 
 blocksmith {
     configuration {
-        bean('ConfigBean')
+        beans {
+            create('ConfigBean')
+        }
     }
 }"""
         settingsFile.createNewFile()

@@ -35,7 +35,7 @@ class BlocksmithGradlePlugin : Plugin<Project> {
             project: Project,
             spec: ConfigurationBeanSpec
         ): TaskProvider<GenerateConfigurationBean> {
-            val className = spec.className.get()
+            val className = spec.name
             return project.tasks.register(
                 "generate${className.replaceFirstChar { it.uppercase(Locale.ROOT) }}ConfigurationBean",
                 GenerateConfigurationBean::class.java
