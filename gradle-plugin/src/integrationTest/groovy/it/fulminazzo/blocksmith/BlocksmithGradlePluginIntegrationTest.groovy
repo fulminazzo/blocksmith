@@ -45,6 +45,16 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
                 "$sourceDirectory/java/${PACKAGE_NAME.replace('.' as Character, File.separatorChar)}/${className}.java"
         )
 
+        when:
+        def compileTask = project.tasks.findByName('compileJava')
+
+        and:
+        def dependencies = compileTask.taskDependencies.getDependencies(compileTask)
+                .collect { it.name }
+
+        then:
+        dependencies.contains(task.name)
+
         where:
         className << ['DefaultConfigBean', 'defaultConfigBean']
     }
@@ -85,6 +95,16 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
                 project.projectDir,
                 "$sourceDirectory/java/${PACKAGE_NAME.replace('.' as Character, File.separatorChar)}/${className}.java"
         )
+
+        when:
+        def compileTask = project.tasks.findByName('compileTestJava')
+
+        and:
+        def dependencies = compileTask.taskDependencies.getDependencies(compileTask)
+                .collect { it.name }
+
+        then:
+        dependencies.contains(task.name)
     }
 
     def 'test that registerGenerateConfigurationBeanTask ignores Java source directories in the build directory'() {

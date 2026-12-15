@@ -25,6 +25,9 @@ class BlocksmithGradlePlugin : Plugin<Project> {
     }
 
     companion object {
+        // Groovy and Scala already call on compileJava.
+        // compileKotlin is called before.
+        private val COMPILE_LANGUAGES = listOf("java", "kotlin")
 
         /**
          * Registers a [GenerateConfigurationBean] task with data from the given [ConfigurationBeanSpec].
@@ -67,7 +70,7 @@ class BlocksmithGradlePlugin : Plugin<Project> {
                     }
             })
 
-            return project.tasks.register(
+            val task = project.tasks.register(
                 "generate${className.replaceFirstChar { it.uppercase(Locale.ROOT) }}ConfigurationBean",
                 GenerateConfigurationBean::class.java
             ) { task ->
@@ -79,13 +82,21 @@ class BlocksmithGradlePlugin : Plugin<Project> {
                 task.javaSourceDirectory.set(project.layout.dir(javaDirectory))
                 task.configurationFile.set(project.layout.file(configurationFile))
 
-                task.generatedClass.set(project.layout.file(
-                    javaDirectory.zip(packageName) { dir, pkg ->
-                        dir.resolve(pkg.replace('.', '/'))
-                            .resolve("${className}.java")
-                    }
-                ))
+                task.generatedClass.set(
+                    project.layout.file(
+                        javaDirectory.zip(packageName) { dir, pkg ->
+                            dir.resolve(pkg.replace('.', '/'))
+                                .resolve("${className}.java")
+                        }
+                    ))
             }
+
+            val compileNames = sourceSet.map { ss -> COMPILE_LANGUAGES.map(ss::getCompileTaskName).toSet() }
+            project.tasks.configureEach { t ->
+                if (t.name in compileNames.get()) t.dependsOn(task)
+            }
+
+            return task
         }
 
     }
