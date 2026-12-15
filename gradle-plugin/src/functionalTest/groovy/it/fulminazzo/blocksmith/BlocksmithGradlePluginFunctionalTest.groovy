@@ -17,7 +17,7 @@ class BlocksmithGradlePluginFunctionalTest extends Specification {
         buildFile << """plugins {
     id('it.fulminazzo.blocksmith-gradle-plugin')
 }
-    
+
 blocksmith {
     configuration {
         bean('ConfigBean')

@@ -1,5 +1,6 @@
 package it.fulminazzo.blocksmith.config
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
 import org.gradle.api.Action
 import org.gradle.api.DomainObjectSet
 import org.gradle.api.model.ObjectFactory
@@ -10,6 +11,7 @@ import javax.inject.Inject
  *
  * @constructor Creates a new ConfigurationSpec
  */
+@SuppressFBWarnings("EI_EXPOSE_REP2")
 abstract class ConfigurationSpec @Inject constructor(private val objectFactory: ObjectFactory) {
 
     val configurationBeans: DomainObjectSet<ConfigurationBeanSpec> =

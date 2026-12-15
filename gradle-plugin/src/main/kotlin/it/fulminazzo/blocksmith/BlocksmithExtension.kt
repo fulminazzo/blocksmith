@@ -3,7 +3,6 @@ package it.fulminazzo.blocksmith
 import it.fulminazzo.blocksmith.config.ConfigurationSpec
 import org.gradle.api.Action
 import org.gradle.api.tasks.Nested
-import javax.inject.Inject
 
 /**
  * The extension used for configuring the Blocksmith plugin.

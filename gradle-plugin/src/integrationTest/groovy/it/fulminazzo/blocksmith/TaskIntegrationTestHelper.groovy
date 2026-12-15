@@ -9,7 +9,7 @@ import spock.lang.Specification
 /**
  * An helper for task related integration tests.
  */
-abstract class TaskIntegrationTestHelper extends Specification {
+class TaskIntegrationTestHelper extends Specification {
     protected final Project project = ProjectBuilder.builder().build()
 
     protected <T extends Task> T createTask(final Class<T> taskClass, final Action<T> action) {
