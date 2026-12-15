@@ -27,22 +27,22 @@ abstract class ConfigurationBeanSpec @Inject constructor(private val className: 
     abstract val configurationFile: Property<String>
 
     /**
-     * The source directory where the configuration file
+     * The name of the source set where the configuration file
      * is located and the class will be generated
-     * (defaults to "src/main").
+     * (defaults to "main").
      */
-    abstract val sourceDirectory: Property<String>
+    abstract val sourceSetName: Property<String>
 
     init {
         configurationFile.convention(DEFAULT_CONFIGURATION_FILE)
-        sourceDirectory.convention(DEFAULT_SOURCE_DIRECTORY)
+        sourceSetName.convention(DEFAULT_SOURCE_SET_NAME)
     }
 
     override fun getName(): String = className
 
     companion object {
         private const val DEFAULT_CONFIGURATION_FILE = "config.yml"
-        private const val DEFAULT_SOURCE_DIRECTORY = "src/main"
+        private const val DEFAULT_SOURCE_SET_NAME = "main"
 
     }
 

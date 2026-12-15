@@ -1,17 +1,14 @@
 package it.fulminazzo.blocksmith
 
 import it.fulminazzo.blocksmith.config.ConfigurationBeanSpec
-import org.gradle.api.Project
-import org.gradle.testfixtures.ProjectBuilder
-import spock.lang.Specification
 
-class BlocksmithGradlePluginIntegrationTest extends Specification {
+class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
     private static final String PACKAGE_NAME = 'it.fulminazzo.blocksmith'
-
-    private final Project project = ProjectBuilder.builder().build()
 
     void setup() {
         new File(project.projectDir, "src/main/java/${PACKAGE_NAME.replace('.', '/')}").mkdirs()
+
+        project.plugins.apply('java')
     }
 
     def 'test that registerGenerateConfigurationBeanTask correctly registers task with default settings'() {
@@ -21,6 +18,11 @@ class BlocksmithGradlePluginIntegrationTest extends Specification {
         final configurationFile = 'config.yml'
 
         and:
+        def file = new File(project.projectDir, "$sourceDirectory/resources/$configurationFile")
+        file.parentFile.mkdirs()
+        file.createNewFile()
+
+        and:
         def spec = project.objects.newInstance(ConfigurationBeanSpec, className)
 
         when:
@@ -34,31 +36,32 @@ class BlocksmithGradlePluginIntegrationTest extends Specification {
         and:
         task.configurationFile.get().asFile == new File(
                 project.projectDir,
-                "$sourceDirectory/"
-                        + "${BlocksmithGradlePlugin.RESOURCE_DIRECTORY}/"
-                        + configurationFile
+                "$sourceDirectory/resources/$configurationFile"
         )
         task.packageName.get() == PACKAGE_NAME
         task.generatedClass.get().asFile == new File(
                 project.projectDir,
-                "$sourceDirectory/"
-                        + "${BlocksmithGradlePlugin.JAVA_DIRECTORY}/"
-                        + "${PACKAGE_NAME.replace('.' as Character, File.separatorChar)}/"
-                        + "${className}.java"
+                "$sourceDirectory/java/${PACKAGE_NAME.replace('.' as Character, File.separatorChar)}/${className}.java"
         )
     }
 
     def 'test that registerGenerateConfigurationBeanTask correctly registers task with custom settings'() {
         given:
         final className = 'CustomConfigBean'
-        final sourceDirectory = 'src/test'
+        final sourceName = 'test'
+        final sourceDirectory = "src/$sourceName"
         final configurationFile = 'testing/config.yml'
+
+        and:
+        def file = new File(project.projectDir, "$sourceDirectory/resources/$configurationFile")
+        file.parentFile.mkdirs()
+        file.createNewFile()
 
         and:
         def spec = project.objects.newInstance(ConfigurationBeanSpec, className)
         spec.packageName.set(PACKAGE_NAME)
         spec.configurationFile.set(configurationFile)
-        spec.sourceDirectory.set(sourceDirectory)
+        spec.sourceSetName.set(sourceName)
 
         when:
         def task = BlocksmithGradlePlugin.registerGenerateConfigurationBeanTask(project, spec).get()
@@ -71,17 +74,12 @@ class BlocksmithGradlePluginIntegrationTest extends Specification {
         and:
         task.configurationFile.get().asFile == new File(
                 project.projectDir,
-                "$sourceDirectory/"
-                        + "${BlocksmithGradlePlugin.RESOURCE_DIRECTORY}/"
-                        + configurationFile
+                "$sourceDirectory/resources/$configurationFile"
         )
         task.packageName.get() == PACKAGE_NAME
         task.generatedClass.get().asFile == new File(
                 project.projectDir,
-                "$sourceDirectory/"
-                        + "${BlocksmithGradlePlugin.JAVA_DIRECTORY}/"
-                        + "${PACKAGE_NAME.replace('.' as Character, File.separatorChar)}/"
-                        + "${className}.java"
+                "$sourceDirectory/java/${PACKAGE_NAME.replace('.' as Character, File.separatorChar)}/${className}.java"
         )
     }
 

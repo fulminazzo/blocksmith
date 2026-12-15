@@ -2,8 +2,10 @@ package it.fulminazzo.blocksmith
 
 import it.fulminazzo.blocksmith.config.ConfigurationBeanSpec
 import it.fulminazzo.blocksmith.config.GenerateConfigurationBean
+import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.TaskProvider
 import java.io.File
 import java.util.*
@@ -17,12 +19,12 @@ class BlocksmithGradlePlugin : Plugin<Project> {
 
     override fun apply(project: Project) {
         val extension = project.extensions.create("blocksmith", BlocksmithExtension::class.java)
-        extension.configurationSpec.configurationBeans.all { registerGenerateConfigurationBeanTask(project, it) }
+        project.pluginManager.withPlugin("java") {
+            extension.configurationSpec.configurationBeans.all { registerGenerateConfigurationBeanTask(project, it) }
+        }
     }
 
     companion object {
-        private const val JAVA_DIRECTORY = "java"
-        private const val RESOURCE_DIRECTORY = "resources"
 
         /**
          * Registers a [GenerateConfigurationBean] task with data from the given [ConfigurationBeanSpec].
@@ -36,6 +38,8 @@ class BlocksmithGradlePlugin : Plugin<Project> {
             spec: ConfigurationBeanSpec
         ): TaskProvider<GenerateConfigurationBean> {
             val className = spec.name
+            val sourceSet = project.extensions.getByType(SourceSetContainer::class.java)
+                .getByName(spec.sourceSetName.get())
             return project.tasks.register(
                 "generate${className.replaceFirstChar { it.uppercase(Locale.ROOT) }}ConfigurationBean",
                 GenerateConfigurationBean::class.java
@@ -43,28 +47,29 @@ class BlocksmithGradlePlugin : Plugin<Project> {
                 task.group = ProjectInfo.PROJECT_NAME
                 task.description = "Generates the '$className' configuration bean class."
 
-                val sourceDirectory = project.layout.projectDirectory.dir(spec.sourceDirectory)
-                val javaDirectory = sourceDirectory.map { it.dir(JAVA_DIRECTORY) }
-
-                task.configurationFile.set(
-                    sourceDirectory.flatMap { it.dir(RESOURCE_DIRECTORY).file(spec.configurationFile) }
-                )
                 task.className.set(className)
-                val packageName = spec.packageName.orElse(
-                    sourceDirectory.map {
-                        it.dir(JAVA_DIRECTORY).asFile
-                            .findMainPackagePath()
-                            .toString().replace(File.separatorChar, '.')
-                    }
-                )
-                task.packageName.set(packageName)
+
+                val javaDirectory = sourceSet.java.srcDirs.first()
                 task.javaSourceDirectory.set(javaDirectory)
+
+                val packageName = spec.packageName.orElse(
+                    javaDirectory.findMainPackagePath().toString().replace(File.separatorChar, '.')
+                ).get()
+                task.packageName.set(packageName)
+
+                val configurationFile = spec.configurationFile.get()
+                task.configurationFile.set(
+                    sourceSet.resources
+                        .matching { it.include(configurationFile) }
+                        .takeIf { !it.isEmpty }
+                        ?.singleFile
+                        ?: throw GradleException("Could not find configuration file '$configurationFile' in resources")
+                )
+
                 task.generatedClass.set(
-                    javaDirectory.flatMap { javaDir ->
-                        javaDir
-                            .dir(packageName.map { it.replace('.', File.separatorChar) })
-                            .map { it.file("${className}.java") }
-                    }
+                    javaDirectory
+                        .resolve(packageName.replace('.', File.separatorChar))
+                        .resolve("${className}.java")
                 )
             }
         }

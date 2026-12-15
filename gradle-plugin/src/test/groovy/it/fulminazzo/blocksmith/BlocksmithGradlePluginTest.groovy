@@ -9,6 +9,9 @@ class BlocksmithGradlePluginTest extends Specification {
         given:
         def project = ProjectBuilder.builder().build()
 
+        and:
+        project.plugins.apply('java')
+
         when:
         project.plugins.apply('it.fulminazzo.blocksmith-gradle-plugin')
 

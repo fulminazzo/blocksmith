@@ -15,6 +15,7 @@ class BlocksmithGradlePluginFunctionalTest extends Specification {
 
         projectDir.mkdirs()
         buildFile << """plugins {
+    id('java')
     id('it.fulminazzo.blocksmith-gradle-plugin')
 }
 
