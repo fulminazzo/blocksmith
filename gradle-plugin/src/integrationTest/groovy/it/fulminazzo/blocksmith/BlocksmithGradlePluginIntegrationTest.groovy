@@ -1,6 +1,8 @@
 package it.fulminazzo.blocksmith
 
 import it.fulminazzo.blocksmith.config.ConfigurationBeanSpec
+import org.gradle.api.GradleException
+import org.gradle.api.tasks.SourceSetContainer
 
 class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
     private static final String PACKAGE_NAME = 'it.fulminazzo.blocksmith'
@@ -81,6 +83,74 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
                 project.projectDir,
                 "$sourceDirectory/java/${PACKAGE_NAME.replace('.' as Character, File.separatorChar)}/${className}.java"
         )
+    }
+
+    def 'test that registerGenerateConfigurationBeanTask throws when source set has no Java source directory'() {
+        given:
+        project.extensions.getByType(SourceSetContainer).getByName('main').java.srcDirs = []
+        def spec = project.objects.newInstance(ConfigurationBeanSpec, 'NoJavaSourceConfigBean')
+
+        when:
+        def task = BlocksmithGradlePlugin.registerGenerateConfigurationBeanTask(project, spec).get()
+        task.javaSourceDirectory.get()
+
+        then:
+        def exception = thrown(Exception)
+        exception.cause instanceof GradleException
+        exception.cause.message == "No Java source directory in source set 'main'"
+    }
+
+    def 'test that registerGenerateConfigurationBeanTask throws when configuration file is missing'() {
+        given:
+        def spec = project.objects.newInstance(ConfigurationBeanSpec, 'MissingConfigBean')
+
+        when:
+        def task = BlocksmithGradlePlugin.registerGenerateConfigurationBeanTask(project, spec).get()
+        task.configurationFile.get()
+
+        then:
+        def exception = thrown(Exception)
+        exception.cause instanceof GradleException
+        exception.cause.message == "No configuration file 'config.yml' found in source set 'main'"
+    }
+
+    def 'test that registerGenerateConfigurationBeanTask throws when multiple configuration files are found'() {
+        given:
+        def additionalResourcesDirectory = new File(project.projectDir, 'src/extra/resources')
+        project.extensions.getByType(SourceSetContainer).getByName('main').resources.srcDir(additionalResourcesDirectory)
+        ['src/main/resources/config.yml', 'src/extra/resources/config.yml'].each { path ->
+            def file = new File(project.projectDir, path)
+            file.parentFile.mkdirs()
+            file.createNewFile()
+        }
+        def spec = project.objects.newInstance(ConfigurationBeanSpec, 'MultipleConfigBean')
+
+        when:
+        def task = BlocksmithGradlePlugin.registerGenerateConfigurationBeanTask(project, spec).get()
+        task.configurationFile.get()
+
+        then:
+        def exception = thrown(Exception)
+        exception.cause instanceof GradleException
+        exception.cause.message == "Multiple configuration files 'config.yml' found in source set 'main'"
+    }
+
+    def 'test that registerGenerateConfigurationBeanTask throws when no package can be inferred'() {
+        given:
+        def sourceDirectory = new File(project.projectDir, 'src/empty/java')
+        sourceDirectory.mkdirs()
+        project.extensions.getByType(SourceSetContainer).getByName('main').java.srcDirs = [sourceDirectory]
+        def spec = project.objects.newInstance(ConfigurationBeanSpec, 'NoPackageConfigBean')
+
+        when:
+        def task = BlocksmithGradlePlugin.registerGenerateConfigurationBeanTask(project, spec).get()
+        task.packageName.get()
+
+        then:
+        def exception = thrown(Exception)
+        exception.cause instanceof GradleException
+        exception.cause.message == 'Could not find a proper package where to store the generated class. ' +
+                'Either specify it manually or create more classes before running this task.'
     }
 
 }

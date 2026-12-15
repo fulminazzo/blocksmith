@@ -35,11 +35,7 @@ abstract class GenerateConfigurationBean : DefaultTask() {
             logger,
             configurationFile.get().asFile,
             javaSourceDirectory.get().asFile,
-            packageName.get().takeIf { it.isNotEmpty() }
-                ?: throw GradleException(
-                    "Could not find a proper package where to store the generated class. " +
-                            "Either specify it manually or create more classes before running this task."
-                ),
+            packageName.get(),
             className.get()
         )
     }

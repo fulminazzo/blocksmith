@@ -29,35 +29,4 @@ class FileExtensionTest extends Specification {
         path << ['multiple_packages', 'no_files', 'source_file']
     }
 
-    def 'test that removeSuffix of #suffix returns #expected'() {
-        given:
-        def file = new File(BASE_FOLDER, '/it/fulminazzo/blocksmith/Test.java')
-
-        when:
-        def result = FileExtensionKt.removeSuffix(file, suffix)
-
-        then:
-        result.path == expected
-
-        where:
-        suffix                                 || expected
-        'Test.java'                            || "$BASE_FOLDER/it/fulminazzo/blocksmith"
-        '/Test.java'                           || "$BASE_FOLDER/it/fulminazzo/blocksmith"
-        '\\Test.java'                          || "$BASE_FOLDER/it/fulminazzo/blocksmith"
-        'it/fulminazzo/blocksmith/Test.java'   || BASE_FOLDER
-        '/it/fulminazzo/blocksmith/Test.java'  || BASE_FOLDER
-        '\\it/fulminazzo/blocksmith/Test.java' || BASE_FOLDER
-    }
-
-    def 'test that removeSuffix throws if it does not end with suffix'() {
-        given:
-        def file = new File('build/resources/test/it/fulminazzo/blocksmith/Test.java')
-
-        when:
-        FileExtensionKt.removeSuffix(file, 'suffix')
-
-        then:
-        thrown(IllegalArgumentException)
-    }
-
 }

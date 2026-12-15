@@ -38,8 +38,35 @@ class BlocksmithGradlePlugin : Plugin<Project> {
             spec: ConfigurationBeanSpec
         ): TaskProvider<GenerateConfigurationBean> {
             val className = spec.name
-            val sourceSet = project.extensions.getByType(SourceSetContainer::class.java)
-                .getByName(spec.sourceSetName.get())
+            val sourceSets = project.extensions.getByType(SourceSetContainer::class.java)
+            val sourceSet = spec.sourceSetName.flatMap { sourceSets.named(it) }
+
+            val javaDirectory = sourceSet.map { ss ->
+                val buildDir = project.layout.buildDirectory.get().asFile
+                ss.java.srcDirs.firstOrNull { !it.startsWith(buildDir) }
+                    ?: throw GradleException("No Java source directory in source set '${ss.name}'")
+            }
+
+            val configurationFile = spec.configurationFile.zip(sourceSet) { configName, ss ->
+                val files = ss.resources.matching { it.include(configName) }.files
+                when (files.size) {
+                    0 -> throw GradleException("No configuration file '$configName' found in source set '${ss.name}'")
+                    1 -> files.first()
+                    else -> throw GradleException("Multiple configuration files '$configName' found in source set '${ss.name}'")
+                }
+            }
+
+            val packageName = spec.packageName.orElse(javaDirectory.map {
+                it.findMainPackagePath().toString()
+                    .replace(File.separatorChar, '.')
+                    .ifBlank {
+                        throw GradleException(
+                            "Could not find a proper package where to store the generated class. " +
+                                    "Either specify it manually or create more classes before running this task."
+                        )
+                    }
+            })
+
             return project.tasks.register(
                 "generate${className.replaceFirstChar { it.uppercase(Locale.ROOT) }}ConfigurationBean",
                 GenerateConfigurationBean::class.java
@@ -48,29 +75,16 @@ class BlocksmithGradlePlugin : Plugin<Project> {
                 task.description = "Generates the '$className' configuration bean class."
 
                 task.className.set(className)
-
-                val javaDirectory = sourceSet.java.srcDirs.first()
-                task.javaSourceDirectory.set(javaDirectory)
-
-                val packageName = spec.packageName.orElse(
-                    javaDirectory.findMainPackagePath().toString().replace(File.separatorChar, '.')
-                ).get()
                 task.packageName.set(packageName)
+                task.javaSourceDirectory.set(project.layout.dir(javaDirectory))
+                task.configurationFile.set(project.layout.file(configurationFile))
 
-                val configurationFile = spec.configurationFile.get()
-                task.configurationFile.set(
-                    sourceSet.resources
-                        .matching { it.include(configurationFile) }
-                        .takeIf { !it.isEmpty }
-                        ?.singleFile
-                        ?: throw GradleException("Could not find configuration file '$configurationFile' in resources")
-                )
-
-                task.generatedClass.set(
-                    javaDirectory
-                        .resolve(packageName.replace('.', File.separatorChar))
-                        .resolve("${className}.java")
-                )
+                task.generatedClass.set(project.layout.file(
+                    javaDirectory.zip(packageName) { dir, pkg ->
+                        dir.resolve(pkg.replace('.', '/'))
+                            .resolve("${className}.java")
+                    }
+                ))
             }
         }
 
