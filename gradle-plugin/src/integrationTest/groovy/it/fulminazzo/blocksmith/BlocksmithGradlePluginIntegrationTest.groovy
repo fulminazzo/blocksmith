@@ -15,7 +15,6 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
 
     def 'test that registerGenerateConfigurationBeanTask correctly registers task with default settings'() {
         given:
-        final className = 'DefaultConfigBean'
         final sourceDirectory = 'src/main'
         final configurationFile = 'config.yml'
 
@@ -31,7 +30,7 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
         def task = BlocksmithGradlePlugin.registerGenerateConfigurationBeanTask(project, spec).get()
 
         then:
-        task.name == "generate${className}ConfigurationBean"
+        task.name == "generate${className.capitalize()}ConfigurationBean"
         task.group == ProjectInfo.PROJECT_NAME
         task.description ==~ /.*${className}.*/
 
@@ -45,6 +44,9 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
                 project.projectDir,
                 "$sourceDirectory/java/${PACKAGE_NAME.replace('.' as Character, File.separatorChar)}/${className}.java"
         )
+
+        where:
+        className << ['DefaultConfigBean', 'defaultConfigBean']
     }
 
     def 'test that registerGenerateConfigurationBeanTask correctly registers task with custom settings'() {
@@ -83,6 +85,20 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
                 project.projectDir,
                 "$sourceDirectory/java/${PACKAGE_NAME.replace('.' as Character, File.separatorChar)}/${className}.java"
         )
+    }
+
+    def 'test that registerGenerateConfigurationBeanTask ignores Java source directories in the build directory'() {
+        given:
+        def sourceSets = project.extensions.getByType(SourceSetContainer)
+        def buildSourceDirectory = project.layout.buildDirectory.dir('src').get().asFile
+        sourceSets.getByName('main').java.srcDirs = [buildSourceDirectory, new File(project.projectDir, 'src/main/java')]
+        def spec = project.objects.newInstance(ConfigurationBeanSpec, 'BuildDirectoryConfigBean')
+
+        when:
+        def task = BlocksmithGradlePlugin.registerGenerateConfigurationBeanTask(project, spec).get()
+
+        then:
+        task.javaSourceDirectory.get().asFile == new File(project.projectDir, 'src/main/java')
     }
 
     def 'test that registerGenerateConfigurationBeanTask throws when source set has no Java source directory'() {
