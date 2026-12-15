@@ -1,6 +1,7 @@
 package it.fulminazzo.blocksmith.config
 
 import it.fulminazzo.blocksmith.TaskIntegrationTestHelper
+import org.gradle.api.GradleException
 
 class GenerateConfigurationBeanIntegrationTest extends TaskIntegrationTestHelper {
 
@@ -14,7 +15,7 @@ class GenerateConfigurationBeanIntegrationTest extends TaskIntegrationTestHelper
 
         and:
         def generatedClass = new File(
-                'src/main',
+                'src/main/java',
                 packageName.replace('.', '/') + '/GeneratedConfigurationBean.java'
         )
         def generatedClassFile = getFile(generatedClass)
@@ -27,7 +28,9 @@ class GenerateConfigurationBeanIntegrationTest extends TaskIntegrationTestHelper
 
         and:
         def task = createTask(GenerateConfigurationBean) {
+            it.className = 'GeneratedConfigurationBean'
             it.packageName = 'it.fulminazzo.blocksmith.config'
+            it.javaSourceDirectory = project.file('src/main/java')
             it.configurationFile = configFile
             it.generatedClass = generatedClass
         }
@@ -40,6 +43,23 @@ class GenerateConfigurationBeanIntegrationTest extends TaskIntegrationTestHelper
 
         and:
         generatedClassFile.readLines() == expectedLines
+    }
+
+    def 'test that generate throws if no package name could be found'() {
+        given:
+        def task = createTask(GenerateConfigurationBean) {
+            it.className = 'GeneratedConfigurationBean'
+            it.packageName = ''
+            it.javaSourceDirectory = project.file('src/main/java')
+            it.configurationFile = project.file('build')
+            it.generatedClass = project.file('build')
+        }
+
+        when:
+        task.generate()
+
+        then:
+        thrown(GradleException)
     }
 
 }

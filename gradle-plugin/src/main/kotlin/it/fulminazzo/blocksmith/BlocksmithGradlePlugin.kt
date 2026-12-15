@@ -44,10 +44,12 @@ class BlocksmithGradlePlugin : Plugin<Project> {
                 task.description = "Generates the '$className' configuration bean class."
 
                 val sourceDirectory = project.layout.projectDirectory.dir(spec.sourceDirectory)
+                val javaDirectory = sourceDirectory.map { it.dir(JAVA_DIRECTORY) }
 
                 task.configurationFile.set(
                     sourceDirectory.flatMap { it.dir(RESOURCE_DIRECTORY).file(spec.configurationFile) }
                 )
+                task.className.set(className)
                 val packageName = spec.packageName.orElse(
                     sourceDirectory.map {
                         it.dir(JAVA_DIRECTORY).asFile
@@ -56,10 +58,10 @@ class BlocksmithGradlePlugin : Plugin<Project> {
                     }
                 )
                 task.packageName.set(packageName)
+                task.javaSourceDirectory.set(javaDirectory)
                 task.generatedClass.set(
-                    sourceDirectory.flatMap { srcDir ->
-                        srcDir
-                            .dir(JAVA_DIRECTORY)
+                    javaDirectory.flatMap { javaDir ->
+                        javaDir
                             .dir(packageName.map { it.replace('.', File.separatorChar) })
                             .map { it.file("${className}.java") }
                     }
