@@ -5,12 +5,66 @@ import org.gradle.api.GradleException
 import org.gradle.api.tasks.SourceSetContainer
 
 class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
+    // Maven Dependencies
+    private static final String SPIGOT_BASE = 'org.spigotmc:spigot-api'
+    private static final String SPIGOT = SPIGOT_BASE + ':1.21.4-R0.1-SNAPSHOT'
+    private static final String BUNGEECORD = 'net.md-5:bungeecord-api:1.21-R0.4'
+    private static final String VELOCITY = 'com.velocitypowered:velocity-api:3.4.0-SNAPSHOT'
+    private static final String FOLIA = 'dev.folia:folia-api:1.21.4-R0.1-SNAPSHOT'
+
     private static final String PACKAGE_NAME = 'it.fulminazzo.blocksmith'
 
     void setup() {
         new File(project.projectDir, "src/main/java/${PACKAGE_NAME.replace('.', '/')}").mkdirs()
 
         project.plugins.apply('java')
+
+        project.repositories.with {
+            mavenCentral()
+            maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+            maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
+            mavenLocal()
+        }
+    }
+
+    def 'test that extractTargetMinecraftPlatforms with #dependencies returns #expected'() {
+        given:
+        def configuration = project.configurations.create('test')
+        dependencies.each { dependency ->
+            project.dependencies.add(configuration.name, dependency)
+        }
+
+        when:
+        def result = BlocksmithGradlePlugin.extractTargetMinecraftPlatforms(project, configuration)
+
+        then:
+        result == expected.toSet()
+
+        where:
+        dependencies                          || expected
+        ['it.fulminazzo:unknown']             || []
+        ['org.slf4j:slf4j-api:2.0.17']        || []
+        // Single
+        [SPIGOT]                              || [MinecraftPlatform.BUKKIT]
+        [BUNGEECORD]                          || [MinecraftPlatform.BUNGEECORD]
+        [VELOCITY]                            || [MinecraftPlatform.VELOCITY]
+        [FOLIA]                               || [MinecraftPlatform.FOLIA]
+        // Multiple
+        [SPIGOT, BUNGEECORD]                  || [MinecraftPlatform.BUKKIT, MinecraftPlatform.BUNGEECORD]
+        [BUNGEECORD, VELOCITY]                || [MinecraftPlatform.BUNGEECORD, MinecraftPlatform.VELOCITY]
+        [VELOCITY, FOLIA]                     || [MinecraftPlatform.VELOCITY, MinecraftPlatform.FOLIA]
+        [SPIGOT, BUNGEECORD, VELOCITY]        || [MinecraftPlatform.BUKKIT, MinecraftPlatform.BUNGEECORD, MinecraftPlatform.VELOCITY]
+        [SPIGOT, FOLIA, BUNGEECORD, VELOCITY] || [MinecraftPlatform.BUKKIT, MinecraftPlatform.FOLIA, MinecraftPlatform.BUNGEECORD, MinecraftPlatform.VELOCITY]
+    }
+
+    def 'test that extractTargetMinecraftPlatforms resolves versions from constraints'() {
+        given:
+        def configuration = project.configurations.create('test')
+        project.dependencies.constraints.add(configuration.name, SPIGOT)
+        project.dependencies.add(configuration.name, SPIGOT_BASE)
+
+        expect:
+        BlocksmithGradlePlugin.extractTargetMinecraftPlatforms(project, configuration) == [MinecraftPlatform.BUKKIT].toSet()
     }
 
     def 'test that registerGenerateConfigurationBeanTask correctly registers task with default settings'() {

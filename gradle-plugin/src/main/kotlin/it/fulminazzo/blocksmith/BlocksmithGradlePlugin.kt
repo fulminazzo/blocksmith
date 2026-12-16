@@ -5,6 +5,12 @@ import it.fulminazzo.blocksmith.config.GenerateConfigurationBean
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.artifacts.Configuration
+import org.gradle.api.artifacts.Dependency
+import org.gradle.api.artifacts.ModuleDependency
+import org.gradle.api.attributes.Attribute
+import org.gradle.api.attributes.AttributeContainer
+import org.gradle.api.attributes.Category
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.TaskProvider
 import java.io.File
@@ -28,6 +34,33 @@ class BlocksmithGradlePlugin : Plugin<Project> {
         // Groovy and Scala already call on compileJava.
         // compileKotlin is called before.
         private val COMPILE_LANGUAGES = listOf("java", "kotlin")
+
+        /**
+         * Extracts all the [MinecraftPlatform]s requested by the given configuration.
+         *
+         * @param project the project
+         * @param classPath the configuration
+         * @return the requested platforms
+         */
+        @JvmStatic
+        fun extractTargetMinecraftPlatforms(project: Project, classPath: Configuration): Set<MinecraftPlatform> {
+            val (boms, libraries) = classPath.allDependencies.partition { it.isPlatform() }
+            val constraints = classPath.allDependencyConstraints
+            val attributes = classPath.attributes
+
+            return libraries.flatMap { dependency ->
+                val probe = project.configurations.detachedConfiguration(dependency, *boms.toTypedArray())
+                probe.dependencyConstraints.addAll(constraints)
+                attributes.keySet().forEach { copyAttribute(attributes, probe.attributes, it) }
+
+                probe.incoming.resolutionResult.allComponents
+                    .mapNotNull { it.moduleVersion }
+                    .mapNotNull { MinecraftPlatform.fromCoordinates(it.group, it.name) }
+            }.toSet()
+        }
+
+        private fun <T : Any> copyAttribute(from: AttributeContainer, to: AttributeContainer, attribute: Attribute<T>) =
+            from.getAttribute(attribute)?.let { to.attribute(attribute, it) }
 
         /**
          * Registers a [GenerateConfigurationBean] task with data from the given [ConfigurationBeanSpec].
@@ -101,4 +134,14 @@ class BlocksmithGradlePlugin : Plugin<Project> {
 
     }
 
+}
+
+/**
+ * Checks whether the dependency is a platform.
+ *
+ * @return `true` if the dependency is a platform, `false` otherwise
+ */
+fun Dependency.isPlatform(): Boolean {
+    val category = (this as? ModuleDependency)?.attributes?.getAttribute(Category.CATEGORY_ATTRIBUTE)?.name
+    return category == Category.REGULAR_PLATFORM || category == Category.ENFORCED_PLATFORM
 }
