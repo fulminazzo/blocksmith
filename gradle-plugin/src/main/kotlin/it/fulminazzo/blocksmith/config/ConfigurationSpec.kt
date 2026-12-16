@@ -11,7 +11,6 @@ import javax.inject.Inject
  * @constructor Creates a new ConfigurationSpec
  */
 abstract class ConfigurationSpec @Inject constructor(objectFactory: ObjectFactory) {
-
     val configurationBeans: NamedDomainObjectContainer<ConfigurationBeanSpec> =
         objectFactory.domainObjectContainer(ConfigurationBeanSpec::class.java)
 

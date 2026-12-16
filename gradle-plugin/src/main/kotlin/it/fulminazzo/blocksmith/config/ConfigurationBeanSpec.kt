@@ -2,6 +2,7 @@ package it.fulminazzo.blocksmith.config
 
 import org.gradle.api.Named
 import org.gradle.api.provider.Property
+import org.gradle.api.tasks.SourceSet
 import javax.inject.Inject
 
 /**
@@ -35,14 +36,13 @@ abstract class ConfigurationBeanSpec @Inject constructor(private val className: 
 
     init {
         configurationFile.convention(DEFAULT_CONFIGURATION_FILE)
-        sourceSetName.convention(DEFAULT_SOURCE_SET_NAME)
+        sourceSetName.convention(SourceSet.MAIN_SOURCE_SET_NAME)
     }
 
     override fun getName(): String = className
 
     companion object {
         private const val DEFAULT_CONFIGURATION_FILE = "config.yml"
-        private const val DEFAULT_SOURCE_SET_NAME = "main"
 
     }
 
