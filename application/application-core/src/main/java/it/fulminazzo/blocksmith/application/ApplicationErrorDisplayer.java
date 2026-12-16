@@ -14,7 +14,7 @@ import java.util.Set;
  * A collection of utilities to turn errors into messages that are readable by end users.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-final class ApplicationErrorDisplayer {
+public final class ApplicationErrorDisplayer {
     private static final int MAX_DEPTH = 8;
     private static final @NotNull String CAUSE_SEPARATOR = " <- caused by: ";
 

@@ -1,6 +1,7 @@
-package it.fulminazzo.blocksmith.application;
+package it.fulminazzo.blocksmith.application.bukkit;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import it.fulminazzo.blocksmith.application.Application;
 import it.fulminazzo.blocksmith.reflect.Reflect;
 import lombok.Getter;
 import org.bukkit.plugin.Plugin;

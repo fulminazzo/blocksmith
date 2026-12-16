@@ -1,6 +1,5 @@
 package net.md_5.bungee.api.plugin;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import lombok.Getter;
 import net.md_5.bungee.api.ProxyServer;
 
@@ -12,13 +11,9 @@ import java.util.logging.Logger;
  */
 @Getter
 public class Plugin {
-    @SuppressFBWarnings("UWF_UNWRITTEN_FIELD")
     private ProxyServer proxy;
-    @SuppressFBWarnings("UWF_UNWRITTEN_FIELD")
     private Logger logger;
-    @SuppressFBWarnings("UWF_UNWRITTEN_FIELD")
     private PluginDescription description;
-    @SuppressFBWarnings("UWF_UNWRITTEN_FIELD")
     private File dataFolder;
 
     /**

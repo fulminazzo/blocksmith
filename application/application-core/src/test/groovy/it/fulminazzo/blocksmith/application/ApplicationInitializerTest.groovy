@@ -27,7 +27,10 @@ class ApplicationInitializerTest extends Specification {
                 componentApplication,
                 Mock(Annotation),
                 Reflect.on(MockApplication).getField('database'),
-                new LifecycleHooks({ _, _ -> }, { _, _ -> throw componentException })
+                new LifecycleHooks(
+                        { context, component -> },
+                        { context, component -> throw componentException }
+                )
         )
 
         and:
