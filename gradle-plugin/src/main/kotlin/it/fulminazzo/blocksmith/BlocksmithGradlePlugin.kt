@@ -27,7 +27,12 @@ class BlocksmithGradlePlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val extension = project.extensions.create("blocksmith", BlocksmithExtension::class.java)
         project.pluginManager.withPlugin("java") {
-            extension.configurationSpec.configurationBeans.all { registerGenerateConfigurationBeanTask(project, it) }
+            extension.configurationSpec.configurationBeans.all {
+                registerGenerateConfigurationBeanTask(project, it)
+            }
+            project.extensions.getByType(SourceSetContainer::class.java).all {
+                checkAndApplyApplicationPlatformModules(project, it)
+            }
         }
     }
 
