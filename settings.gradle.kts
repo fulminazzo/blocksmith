@@ -22,9 +22,6 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
     }
-    plugins {
-        kotlin("plugin.lombok") version "2.4.10"
-    }
 }
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")

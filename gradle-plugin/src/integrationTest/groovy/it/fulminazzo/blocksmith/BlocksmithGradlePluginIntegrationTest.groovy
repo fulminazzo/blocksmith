@@ -15,9 +15,9 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
     private static final String VELOCITY = 'com.velocitypowered:velocity-api:3.4.0-SNAPSHOT'
     private static final String FOLIA = 'dev.folia:folia-api:1.21.4-R0.1-SNAPSHOT'
 
-    private static final String APPLICATION_BUKKIT = "${BlocksmithGradlePlugin.APPLICATION_MODULE_NAME}-bukkit".toString()
-    private static final String APPLICATION_BUNGEECORD = "${BlocksmithGradlePlugin.APPLICATION_MODULE_NAME}-bungeecord".toString()
-    private static final String APPLICATION_VELOCITY = "${BlocksmithGradlePlugin.APPLICATION_MODULE_NAME}-velocity".toString()
+    private static final String APPLICATION_BUKKIT = "${BlocksmithGradlePlugin.APPLICATION_MODULE_NAME}-bukkit" as String
+    private static final String APPLICATION_BUNGEECORD = "${BlocksmithGradlePlugin.APPLICATION_MODULE_NAME}-bungeecord" as String
+    private static final String APPLICATION_VELOCITY = "${BlocksmithGradlePlugin.APPLICATION_MODULE_NAME}-velocity" as String
 
     private static final List<List<String>> ANNOTATION_PROCESSORS = [
             ['another-group', 'another-processor'],
@@ -180,8 +180,7 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
         def compileTask = project.tasks.findByName('compileJava')
 
         and:
-        def dependencies = compileTask.taskDependencies.getDependencies(compileTask)
-                .collect { it.name }
+        def dependencies = compileTask.taskDependencies.getDependencies(compileTask)*.name
 
         then:
         dependencies.contains(task.name)
@@ -231,8 +230,7 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
         def compileTask = project.tasks.findByName('compileTestJava')
 
         and:
-        def dependencies = compileTask.taskDependencies.getDependencies(compileTask)
-                .collect { it.name }
+        def dependencies = compileTask.taskDependencies.getDependencies(compileTask)*.name
 
         then:
         dependencies.contains(task.name)

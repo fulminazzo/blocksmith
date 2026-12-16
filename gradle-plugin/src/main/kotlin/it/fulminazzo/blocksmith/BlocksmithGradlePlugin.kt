@@ -108,6 +108,7 @@ class BlocksmithGradlePlugin : Plugin<Project> {
             }.toSet()
         }
 
+        @JvmStatic
         private fun <T : Any> copyAttribute(from: AttributeContainer, to: AttributeContainer, attribute: Attribute<T>) =
             from.getAttribute(attribute)?.let { to.attribute(attribute, it) }
 
@@ -190,11 +191,12 @@ class BlocksmithGradlePlugin : Plugin<Project> {
          * @return the version of the dependency
          * @throws GradleException if the version cannot be resolved
          */
+        @JvmStatic
         fun resolveVersion(project: Project, source: Configuration, target: Dependency): String {
             target.version?.let { return it }
 
             val boms = source.allDependencies.filter { it.isPlatform() }
-            val probe = project.configurations.detachedConfiguration(target, *boms.toTypedArray())
+            val probe = project.configurations.detachedConfiguration(*boms.toTypedArray(), target)
             probe.dependencyConstraints.addAll(source.allDependencyConstraints)
 
             return probe.incoming.resolutionResult.allComponents

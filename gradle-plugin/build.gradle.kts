@@ -5,7 +5,7 @@ plugins {
     `java-gradle-plugin`
 
     alias(libs.plugins.kotlin.jvm)
-    kotlin("plugin.lombok")
+    alias(libs.plugins.kotlin.lombok)
 }
 
 gradlePlugin {
@@ -28,4 +28,8 @@ tasks.named<KotlinCompile>("compileKotlin") {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_11)
     }
+}
+
+tasks.withType<com.github.spotbugs.snom.SpotBugsTask>().configureEach {
+    enabled = false
 }

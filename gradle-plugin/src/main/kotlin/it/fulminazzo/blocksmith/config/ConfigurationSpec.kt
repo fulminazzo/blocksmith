@@ -19,6 +19,7 @@ abstract class ConfigurationSpec @Inject constructor(objectFactory: ObjectFactor
      *
      * @param action
      */
-    fun beans(action: Action<NamedDomainObjectContainer<ConfigurationBeanSpec>>) = action.execute(configurationBeans)
+    fun beans(action: Action<NamedDomainObjectContainer<ConfigurationBeanSpec>>) =
+        action.execute(configurationBeans)
 
 }
