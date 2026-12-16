@@ -2,9 +2,12 @@ package it.fulminazzo.blocksmith
 
 import it.fulminazzo.blocksmith.config.ConfigurationBeanSpec
 import org.gradle.api.GradleException
+import org.gradle.api.tasks.SourceSet
 import org.gradle.api.tasks.SourceSetContainer
 
 class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
+    private static final String PACKAGE_NAME = 'it.fulminazzo.blocksmith'
+
     // Maven Dependencies
     private static final String SPIGOT_BASE = 'org.spigotmc:spigot-api'
     private static final String SPIGOT = SPIGOT_BASE + ':1.21.4-R0.1-SNAPSHOT'
@@ -12,7 +15,16 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
     private static final String VELOCITY = 'com.velocitypowered:velocity-api:3.4.0-SNAPSHOT'
     private static final String FOLIA = 'dev.folia:folia-api:1.21.4-R0.1-SNAPSHOT'
 
-    private static final String PACKAGE_NAME = 'it.fulminazzo.blocksmith'
+    private static final String APPLICATION_BUKKIT = "${BlocksmithGradlePlugin.APPLICATION_MODULE_NAME}-bukkit".toString()
+    private static final String APPLICATION_BUNGEECORD = "${BlocksmithGradlePlugin.APPLICATION_MODULE_NAME}-bungeecord".toString()
+    private static final String APPLICATION_VELOCITY = "${BlocksmithGradlePlugin.APPLICATION_MODULE_NAME}-velocity".toString()
+
+    private static final List<List<String>> ANNOTATION_PROCESSORS = [
+            ['another-group', 'another-processor'],
+            ['another-group', BlocksmithGradlePlugin.APPLICATION_PROCESSOR_MODULE_NAME],
+            [(BlocksmithGradlePlugin.BLOCKSMITH_GROUP), 'another-processor'],
+            [(BlocksmithGradlePlugin.BLOCKSMITH_GROUP), BlocksmithGradlePlugin.APPLICATION_PROCESSOR_MODULE_NAME]
+    ]
 
     void setup() {
         new File(project.projectDir, "src/main/java/${PACKAGE_NAME.replace('.', '/')}").mkdirs()
@@ -25,6 +37,71 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
             maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
             mavenLocal()
         }
+    }
+
+    def 'test that checkAndApplyApplicationPlatformModules applies #expected with #dependencies'() {
+        given:
+        def sourceSet = project.extensions.getByType(SourceSetContainer).getByName(SourceSet.MAIN_SOURCE_SET_NAME)
+
+        and:
+        ANNOTATION_PROCESSORS.forEach {
+            project.dependencies.add(sourceSet.annotationProcessorConfigurationName, "${it[0]}:${it[1]}:1.0")
+        }
+
+        and:
+        dependencies.each { project.dependencies.add(sourceSet.compileOnlyConfigurationName, it) }
+
+        when:
+        BlocksmithGradlePlugin.checkAndApplyApplicationPlatformModules(project, sourceSet)
+        project.configurations.getByName(sourceSet.compileClasspathConfigurationName).incoming.resolutionResult.root
+
+        then:
+        def names = project.configurations.getByName(sourceSet.implementationConfigurationName).allDependencies*.name
+        names.containsAll(expected)
+
+        where:
+        dependencies                          || expected
+        []                                    || []
+        [SPIGOT]                              || [APPLICATION_BUKKIT]
+        [FOLIA]                               || [APPLICATION_BUKKIT]
+        [BUNGEECORD]                          || [APPLICATION_BUNGEECORD]
+        [VELOCITY]                            || [APPLICATION_VELOCITY]
+        [SPIGOT, BUNGEECORD, VELOCITY]        || [APPLICATION_BUKKIT, APPLICATION_BUNGEECORD, APPLICATION_VELOCITY]
+        [SPIGOT, FOLIA, BUNGEECORD, VELOCITY] || [APPLICATION_BUKKIT, APPLICATION_BUNGEECORD, APPLICATION_VELOCITY]
+    }
+
+    def 'test that checkAndApplyApplicationPlatformModules does not apply anything without a processor'() {
+        given:
+        def sourceSet = project.extensions.getByType(SourceSetContainer).getByName(SourceSet.MAIN_SOURCE_SET_NAME)
+
+        and:
+        ANNOTATION_PROCESSORS
+                .findAll { it[1] != BlocksmithGradlePlugin.APPLICATION_PROCESSOR_MODULE_NAME }
+                .forEach {
+                    project.dependencies.add(sourceSet.annotationProcessorConfigurationName, "${it[0]}:${it[1]}:1.0")
+                }
+
+        and:
+        dependencies.each { project.dependencies.add(sourceSet.compileOnlyConfigurationName, it) }
+
+        when:
+        BlocksmithGradlePlugin.checkAndApplyApplicationPlatformModules(project, sourceSet)
+        project.configurations.getByName(sourceSet.compileClasspathConfigurationName).incoming.resolutionResult.root
+
+        then:
+        def names = project.configurations.getByName(sourceSet.implementationConfigurationName).allDependencies*.name
+        !names.containsAll([APPLICATION_BUKKIT, APPLICATION_BUNGEECORD, APPLICATION_VELOCITY])
+
+        where:
+        dependencies << [
+                [],
+                [SPIGOT],
+                [FOLIA],
+                [BUNGEECORD],
+                [VELOCITY],
+                [SPIGOT, BUNGEECORD, VELOCITY],
+                [SPIGOT, FOLIA, BUNGEECORD, VELOCITY]
+        ]
     }
 
     def 'test that extractTargetMinecraftPlatforms with #dependencies returns #expected'() {
@@ -165,7 +242,7 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
         given:
         def sourceSets = project.extensions.getByType(SourceSetContainer)
         def buildSourceDirectory = project.layout.buildDirectory.dir('src').get().asFile
-        sourceSets.getByName('main').java.srcDirs = [buildSourceDirectory, new File(project.projectDir, 'src/main/java')]
+        sourceSets.getByName(SourceSet.MAIN_SOURCE_SET_NAME).java.srcDirs = [buildSourceDirectory, new File(project.projectDir, 'src/main/java')]
         def spec = project.objects.newInstance(ConfigurationBeanSpec, 'BuildDirectoryConfigBean')
 
         when:
@@ -177,7 +254,7 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
 
     def 'test that registerGenerateConfigurationBeanTask throws when source set has no Java source directory'() {
         given:
-        project.extensions.getByType(SourceSetContainer).getByName('main').java.srcDirs = []
+        project.extensions.getByType(SourceSetContainer).getByName(SourceSet.MAIN_SOURCE_SET_NAME).java.srcDirs = []
         def spec = project.objects.newInstance(ConfigurationBeanSpec, 'NoJavaSourceConfigBean')
 
         when:
@@ -187,7 +264,7 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
         then:
         def exception = thrown(Exception)
         exception.cause instanceof GradleException
-        exception.cause.message == "No Java source directory in source set 'main'"
+        exception.cause.message == 'No Java source directory in source set \'main\''
     }
 
     def 'test that registerGenerateConfigurationBeanTask throws when configuration file is missing'() {
@@ -201,13 +278,13 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
         then:
         def exception = thrown(Exception)
         exception.cause instanceof GradleException
-        exception.cause.message == "No configuration file 'config.yml' found in source set 'main'"
+        exception.cause.message == 'No configuration file \'config.yml\' found in source set \'main\''
     }
 
     def 'test that registerGenerateConfigurationBeanTask throws when multiple configuration files are found'() {
         given:
         def additionalResourcesDirectory = new File(project.projectDir, 'src/extra/resources')
-        project.extensions.getByType(SourceSetContainer).getByName('main').resources.srcDir(additionalResourcesDirectory)
+        project.extensions.getByType(SourceSetContainer).getByName(SourceSet.MAIN_SOURCE_SET_NAME).resources.srcDir(additionalResourcesDirectory)
         ['src/main/resources/config.yml', 'src/extra/resources/config.yml'].each { path ->
             def file = new File(project.projectDir, path)
             file.parentFile.mkdirs()
@@ -222,14 +299,14 @@ class BlocksmithGradlePluginIntegrationTest extends TaskIntegrationTestHelper {
         then:
         def exception = thrown(Exception)
         exception.cause instanceof GradleException
-        exception.cause.message == "Multiple configuration files 'config.yml' found in source set 'main'"
+        exception.cause.message == 'Multiple configuration files \'config.yml\' found in source set \'main\''
     }
 
     def 'test that registerGenerateConfigurationBeanTask throws when no package can be inferred'() {
         given:
         def sourceDirectory = new File(project.projectDir, 'src/empty/java')
         sourceDirectory.mkdirs()
-        project.extensions.getByType(SourceSetContainer).getByName('main').java.srcDirs = [sourceDirectory]
+        project.extensions.getByType(SourceSetContainer).getByName(SourceSet.MAIN_SOURCE_SET_NAME).java.srcDirs = [sourceDirectory]
         def spec = project.objects.newInstance(ConfigurationBeanSpec, 'NoPackageConfigBean')
 
         when:

@@ -11,6 +11,7 @@ import org.gradle.api.artifacts.ModuleDependency
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.attributes.AttributeContainer
 import org.gradle.api.attributes.Category
+import org.gradle.api.tasks.SourceSet
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.TaskProvider
 import java.io.File
@@ -31,9 +32,52 @@ class BlocksmithGradlePlugin : Plugin<Project> {
     }
 
     companion object {
+        const val BLOCKSMITH_GROUP = ProjectInfo.GROUP
+        const val APPLICATION_MODULE_NAME = "application"
+        const val APPLICATION_PROCESSOR_MODULE_NAME = "$APPLICATION_MODULE_NAME-processor"
+        private val PLATFORM_APPLICATION_MODULE_ASSOCIATION = mapOf(
+            MinecraftPlatform.BUKKIT to "${APPLICATION_MODULE_NAME}-bukkit",
+            MinecraftPlatform.FOLIA to "${APPLICATION_MODULE_NAME}-bukkit",
+            MinecraftPlatform.BUNGEECORD to "${APPLICATION_MODULE_NAME}-bungeecord",
+            MinecraftPlatform.VELOCITY to "${APPLICATION_MODULE_NAME}-velocity"
+        )
+
         // Groovy and Scala already call on compileJava.
         // compileKotlin is called before.
         private val COMPILE_LANGUAGES = listOf("java", "kotlin")
+
+        /**
+         * Checks whether the Blocksmith application annotation processor has been applied.
+         * If it is, the project is searched for applied Minecraft platforms (by resolving dependencies
+         * and transitive dependencies and looking for appropriate libraries).
+         * If any is found, the respective platform module is added to the dependencies of the source set.
+         *
+         * @param project the project
+         * @param sourceSet the source set
+         */
+        @JvmStatic
+        fun checkAndApplyApplicationPlatformModules(project: Project, sourceSet: SourceSet) {
+            val configurations = project.configurations
+            configurations.getByName(sourceSet.implementationConfigurationName).withDependencies { dependencies ->
+                val configuration = configurations.getByName(sourceSet.annotationProcessorConfigurationName)
+                val annotationProcessor = configuration.allDependencies
+                    .firstOrNull { it.group == BLOCKSMITH_GROUP && it.name == APPLICATION_PROCESSOR_MODULE_NAME }
+                    ?: return@withDependencies
+                val blocksmithVersion = resolveVersion(project, configuration, annotationProcessor)
+
+                val classPath = configurations.getByName(sourceSet.compileClasspathConfigurationName)
+                val requestedPlatforms = extractTargetMinecraftPlatforms(project, classPath)
+                    .takeIf { it.isNotEmpty() }
+                    ?: return@withDependencies
+
+                requestedPlatforms
+                    .map { PLATFORM_APPLICATION_MODULE_ASSOCIATION.getValue(it) }
+                    .distinct()
+                    .forEach {
+                        dependencies.add(project.dependencies.create("${BLOCKSMITH_GROUP}:$it:$blocksmithVersion"))
+                    }
+            }
+        }
 
         /**
          * Extracts all the [MinecraftPlatform]s requested by the given configuration.
@@ -130,6 +174,29 @@ class BlocksmithGradlePlugin : Plugin<Project> {
             }
 
             return task
+        }
+
+        /**
+         * Resolves the requested dependency.
+         *
+         * @param project the project
+         * @param source the configuration requesting the dependency
+         * @param target the dependency to resolve
+         * @return the version of the dependency
+         * @throws GradleException if the version cannot be resolved
+         */
+        fun resolveVersion(project: Project, source: Configuration, target: Dependency): String {
+            target.version?.let { return it }
+
+            val boms = source.allDependencies.filter { it.isPlatform() }
+            val probe = project.configurations.detachedConfiguration(target, *boms.toTypedArray())
+            probe.dependencyConstraints.addAll(source.allDependencyConstraints)
+
+            return probe.incoming.resolutionResult.allComponents
+                .mapNotNull { it.moduleVersion }
+                .firstOrNull { it.group == target.group && it.name == target.name }
+                ?.version
+                ?: throw GradleException("Could not resolve the version of ${target.group}:${target.name}")
         }
 
     }
