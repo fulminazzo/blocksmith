@@ -4,6 +4,7 @@ import it.fulminazzo.blocksmith.application.ApplicationException
 import it.fulminazzo.blocksmith.application.ApplicationInitializer
 import it.fulminazzo.blocksmith.application.LifecycleApplication
 import it.fulminazzo.blocksmith.reflect.Reflect
+import net.md_5.bungee.api.plugin.Plugin
 import org.slf4j.Logger
 import spock.lang.Specification
 
@@ -15,7 +16,7 @@ class BungeeBlocksmithApplicationTest extends Specification {
 
     void setup() {
         logger = Mock(Logger)
-        application = Mock(LifecycleApplication)
+        application = Mock(LifecycleApplication) { it.as(_) >> { callRealMethod() } }
         initializer = Mock(ApplicationInitializer)
         plugin = new BungeeBlocksmithApplication(application) {
 
@@ -24,6 +25,17 @@ class BungeeBlocksmithApplicationTest extends Specification {
         application.logger >> logger
         Reflect.on(plugin).set('application', application)
         Reflect.on(plugin).set('initializer', initializer)
+    }
+
+    def 'test that Application.as #type returns plugin'() {
+        when:
+        def actual = application.as(type)
+
+        then:
+        actual == plugin
+
+        where:
+        type << [Plugin, BungeeBlocksmithApplication]
     }
 
     def 'test load, enable and disable cycle'() {

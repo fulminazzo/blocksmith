@@ -42,6 +42,9 @@ include(
     "base:testing"
 )
 
+// validation-starter
+include("validation-starter")
+
 // application
 include(
     "application",
@@ -51,11 +54,10 @@ include(
 
     "application:application-bukkit",
     "application:application-bungeecord",
-    "application:application-velocity"
-)
+    "application:application-velocity",
 
-// validation-starter
-include("validation-starter")
+    "application:application-processor"
+)
 
 // config-starter
 include(

@@ -1,9 +1,11 @@
 package it.fulminazzo.blocksmith.application;
 
+import it.fulminazzo.blocksmith.conversion.Convertible;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 
 import java.io.File;
+import java.util.Locale;
 
 /**
  * Represents an application instance managed by a host environment.
@@ -11,7 +13,7 @@ import java.io.File;
  * Custom applications should look for the {@code BlocksmithApplication} class
  * in the {@code application-core} module.
  */
-public interface Application {
+public interface Application extends Convertible {
 
     /**
      * Gets the full name of the application.
@@ -20,6 +22,16 @@ public interface Application {
      */
     default @NotNull String getFullName() {
         return String.format("%s v%s", getName(), getVersion());
+    }
+
+    /**
+     * Gets the name of the application in lower case.
+     * Mainly used for ID purposes.
+     *
+     * @return the name in lower case
+     */
+    default @NotNull String getLowerCaseName() {
+        return getName().toLowerCase(Locale.ROOT);
     }
 
     /**

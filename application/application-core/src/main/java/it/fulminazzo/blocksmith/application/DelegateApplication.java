@@ -9,8 +9,9 @@ import org.jetbrains.annotations.Nullable;
  * An application implementation that delegates to another application.
  *
  * @see Application
+ * @see IDelegateApplication
  */
-public abstract class DelegateApplication implements LifecycleApplication {
+public abstract class DelegateApplication implements IDelegateApplication {
     @Setter
     @Nullable Application delegate;
 
