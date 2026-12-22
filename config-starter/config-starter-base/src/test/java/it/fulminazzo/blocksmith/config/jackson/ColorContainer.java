@@ -17,6 +17,9 @@ public class ColorContainer {
 
     Color color = Color.RED;
 
+    /**
+     * Mock enum for testing purposes.
+     */
     public enum Color {
         RED, GREEN, BLUE
 

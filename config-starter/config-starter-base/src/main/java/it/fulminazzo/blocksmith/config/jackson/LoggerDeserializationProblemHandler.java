@@ -80,10 +80,11 @@ final class LoggerDeserializationProblemHandler extends DeserializationProblemHa
                             .get()
             ));
             throw exception;
-        } else throw new LoggerSettableBeanProperty.DeserializationException(
-                "Invalid value for property '<name>': expected <type> but got '%s' (path: '%s')",
-                valueToConvert, JacksonUtils.getCurrentPath(context.getParser())
-        );
+        } else
+            throw new LoggerSettableBeanProperty.DeserializationException(
+                    "Invalid value for property '<name>': expected <type> but got '%s' (path: '%s')",
+                    valueToConvert, JacksonUtils.getCurrentPath(context.getParser())
+            );
     }
 
     @Override

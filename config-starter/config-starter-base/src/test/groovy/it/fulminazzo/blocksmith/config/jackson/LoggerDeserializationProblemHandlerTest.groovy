@@ -106,7 +106,7 @@ class LoggerDeserializationProblemHandlerTest extends Specification {
 
     def 'test that handleWeirdStringValue logs enum values correctly and returns default value on error'() {
         given:
-        def json = mapper.writeValueAsString(['color': 'yellow'])
+        def json = mapper.writeValueAsString(['color' : 'yellow'])
 
         when:
         def value = mapper.readValue(json, ColorContainer)
