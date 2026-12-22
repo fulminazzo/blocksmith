@@ -13,6 +13,7 @@
 - [Pending tasks](#pending-tasks)
 - [Convertible](#convertible)
 - [CaseConverter](#caseconverter)
+- [EnumUtils](#enumutils)
 - [ResourceUtils](#resourceutils)
 
 ## Reflect
@@ -240,6 +241,20 @@ String className = CaseConverter.convert(
 );
 // "MySettingName"
 ```
+
+## EnumUtils
+
+[`EnumUtils`](src/main/java/it/fulminazzo/blocksmith/util/EnumUtils.java) provides enum value lookup by name. `findValue` returns an `Optional`, `getValueOrNull` returns `null` when no value matches and `getValue` throws `InvalidValueException` if the name is not valid for the specified enum.
+
+```java
+Optional<DayOfWeek> day = EnumUtils.findValue(DayOfWeek.class, "MONDAY");
+DayOfWeek nullableDay = EnumUtils.getValueOrNull(DayOfWeek.class, "FUNDAY"); // null
+DayOfWeek requiredDay = EnumUtils.getValue(DayOfWeek.class, "TUESDAY");
+```
+
+`getValue` is the recommended way of retrieving non-null enum values by name,
+as `InvalidValueException` will list all available valid values for the user 
+(helping them correct any mistake).
 
 ## ResourceUtils
 
