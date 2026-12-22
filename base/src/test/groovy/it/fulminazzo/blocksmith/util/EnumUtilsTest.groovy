@@ -55,6 +55,7 @@ class EnumUtilsTest extends Specification {
         VERY_LONG_ENUM_CONSTANT_03,
         VERY_LONG_ENUM_CONSTANT_04,
         VERY_LONG_ENUM_CONSTANT_05
+
     }
 
 }

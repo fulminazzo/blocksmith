@@ -81,19 +81,12 @@ public final class EnumUtils {
                 final @NotNull Class<? extends Enum<?>> enumClass,
                 final @NotNull String valueName
         ) {
-            super(formatMessage(enumClass, valueName));
-        }
-
-        private static String formatMessage(
-                final @NotNull Class<? extends Enum<?>> enumClass,
-                final @NotNull String valueName
-        ) {
-            return String.format(
+            super(String.format(
                     "Invalid value '%s' for %s. Valid values: %s",
                     valueName,
                     enumClass.getSimpleName(),
                     formatValues(enumClass)
-            );
+            ));
         }
 
         private static <E extends Enum<E>> @NotNull String formatValues(
