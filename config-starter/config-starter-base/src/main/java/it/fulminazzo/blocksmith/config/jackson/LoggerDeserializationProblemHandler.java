@@ -7,6 +7,8 @@ import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.deser.DeserializationProblemHandler;
 import it.fulminazzo.blocksmith.config.ConfigVersion;
+import it.fulminazzo.blocksmith.reflect.Reflect;
+import it.fulminazzo.blocksmith.util.EnumUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -66,7 +68,19 @@ final class LoggerDeserializationProblemHandler extends DeserializationProblemHa
             final String failureMsg
     ) {
         // when a string cannot be converted to the requested type (e.g. LocalDate)
-        throw new LoggerSettableBeanProperty.DeserializationException(
+        if (targetType.isEnum()) {
+            RuntimeException exception = new LoggerSettableBeanProperty.DeserializationException(
+                    "Invalid value '%s' for property '<name>' (path: '%s')",
+                    valueToConvert, JacksonUtils.getCurrentPath(context.getParser())
+            );
+            exception.addSuppressed(new LoggerSettableBeanProperty.DeserializationException(
+                    "Valid values: %s",
+                    (String) Reflect.on(EnumUtils.InvalidValueException.class)
+                            .invoke("formatValues", targetType)
+                            .get()
+            ));
+            throw exception;
+        } else throw new LoggerSettableBeanProperty.DeserializationException(
                 "Invalid value for property '<name>': expected <type> but got '%s' (path: '%s')",
                 valueToConvert, JacksonUtils.getCurrentPath(context.getParser())
         );

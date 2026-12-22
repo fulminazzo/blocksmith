@@ -104,6 +104,25 @@ class LoggerDeserializationProblemHandlerTest extends Specification {
         1 * logger.warn('Using default value: {}', 0.0)
     }
 
+    def 'test that handleWeirdStringValue logs enum values correctly and returns default value on error'() {
+        given:
+        def json = mapper.writeValueAsString(['color': 'yellow'])
+
+        when:
+        def value = mapper.readValue(json, ColorContainer)
+
+        then:
+        noExceptionThrown()
+
+        and:
+        value.color == ColorContainer.Color.RED
+
+        and:
+        1 * logger.warn('Invalid value \'yellow\' for property \'color\' (path: \'color\')')
+        1 * logger.warn("Valid values: ${ColorContainer.Color.values()*.name().join(', ')}")
+        1 * logger.warn('Using default value: {}', ColorContainer.Color.RED)
+    }
+
     def 'test that handleWeirdNumberValue logs correctly and returns default value on error'() {
         given:
         def json = mapper.writeValueAsString([

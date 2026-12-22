@@ -52,6 +52,8 @@ final class LoggerSettableBeanProperty extends SettableBeanProperty.Delegating {
                 .replace("<name>", field.getName())
                 .replace("<type>", field.getRawType().getCanonicalName())
         );
+        for (Throwable throwable : exception.getSuppressed())
+            logger.warn(throwable.getMessage());
         return getAndLogDefaultValueUsage(instance);
     }
 
