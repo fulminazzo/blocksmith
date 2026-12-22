@@ -33,7 +33,7 @@ class ConstraintValidatorImpl implements ConstraintValidator {
     }
 
     @Override
-    public boolean matches(final Object value) {
+    public boolean supports(final Object value) {
         if (value == null || types.length == 0) return true;
         Reflect reflect = Reflect.on(value);
         for (Type type : types)

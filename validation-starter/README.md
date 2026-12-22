@@ -434,7 +434,7 @@ void setExpiry(@BeforeOrNow LocalDate expiryDate) {
 
 ## Creating custom validators
 
-When new validation logic is required, a custom constraint is created by defining a runtime annotation marked with [`@Constraint`](src/main/java/it/fulminazzo/blocksmith/validation/Constraint.java) and registering a `ConstraintValidator` for it. `matches` should identify the values supported by the validator; `isValid` checks them. The example allows `null`, like most built-in constraints; `@NonNull` can be added when the value is required.
+When new validation logic is required, a custom constraint is created by defining a runtime annotation marked with [`@Constraint`](src/main/java/it/fulminazzo/blocksmith/validation/Constraint.java) and registering a `ConstraintValidator` for it. `supports` should identify the values the validator can handle; `isValid` checks them against the constraint. The example allows `null`, like most built-in constraints; `@NonNull` can be added when the value is required.
 
 ### Registering a custom validator: `@Even`
 
@@ -470,7 +470,7 @@ class Example {
         Validator.getInstance().register(Even.class, new ConstraintValidator() {
 
             @Override
-            public boolean matches(Object value) {
+            public boolean supports(Object value) {
                 return value == null || value instanceof Integer;
             }
 

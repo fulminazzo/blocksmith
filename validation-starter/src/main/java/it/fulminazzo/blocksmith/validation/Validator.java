@@ -98,7 +98,7 @@ import java.util.stream.Collectors;
  * Validator.getInstance().register(Even.class, new ConstraintValidator() {
  *
  *     @Override
- *     public boolean matches(Object value) {
+ *     public boolean supports(Object value) {
  *         // whether the value can be verified by the constraint
  *         return value == null || value instanceof Integer;
  *     }
@@ -341,7 +341,7 @@ public final class Validator {
                 Class<? extends Annotation> annotationType = annotation.annotationType();
                 final ConstraintValidator validator = getValidator(annotation);
                 if (validator != null) {
-                    if (!validator.matches(value))
+                    if (!validator.supports(value))
                         violations.add(ConstraintViolation.invalidType(value, validator.getTypeNames()));
                     else if (!validator.isValid(value)) {
                         final ConstraintInfo constraintInfo = parents.getOrDefault(
