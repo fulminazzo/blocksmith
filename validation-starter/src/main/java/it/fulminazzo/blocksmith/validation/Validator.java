@@ -79,8 +79,68 @@ import java.util.stream.Collectors;
  *     </li>
  *     </li>
  * </ul>
+ * <br>
+ * <h3>Custom constraints</h3>
+ * Custom validation logic can be provided by defining an annotation marked with {@link Constraint}
+ * and registering a {@link ConstraintValidator} for it.
+ * <pre>{@code
+ * @Constraint
+ * @Retention(RetentionPolicy.RUNTIME)
+ * @Target({ElementType.FIELD, ElementType.PARAMETER})
+ * @interface Even {
+ *
+ *     String message() default "validation.even";
+ *
+ *     String exceptionMessage() default "'%1$s' is not an even number";
+ *
+ * }
+ * // ...
+ * Validator.getInstance().register(Even.class, new ConstraintValidator() {
+ *
+ *     @Override
+ *     public boolean matches(Object value) {
+ *         // whether the value can be verified by the constraint
+ *         return value == null || value instanceof Integer;
+ *     }
+ *
+ *     @Override
+ *     public String getTypeNames() {
+ *         // the name of the supported types
+ *         return Integer.class.getName();
+ *     }
+ *
+ *     @Override
+ *     public boolean isValid(Object value) {
+ *         // whether the value matches the constraint
+ *         return value == null || (Integer) value % 2 == 0;
+ *     }
+ *
+ * });
+ * }</pre>
+ * <br>
+ * It is also possible to define custom constraints by <b>composing existing ones</b>.
+ * An example of this is the {@link Alphabetical} constraint, which uses {@link Matches}
+ * to enforce that a value is alphabetical.
+ * <br>
+ * The following is an example of using such system:
+ * <pre>{@code
+ * @NonNull
+ * @Matches("[0-9]{4}")
+ * @Constraint
+ * @Retention(RetentionPolicy.RUNTIME)
+ * @Target({ElementType.FIELD, ElementType.PARAMETER})
+ * @interface Pin {
+ *
+ *     String message() default "validation.pin";
+ *
+ *     String exceptionMessage() default "'%1$s' is not a valid PIN";
+ *
+ * }
+ * }</pre>
+ * With this approach no registration is needed.
  *
  * @see Constraint
+ * @see ConstraintValidator
  */
 @SuppressWarnings("unchecked")
 @NoArgsConstructor(access = lombok.AccessLevel.PRIVATE)
