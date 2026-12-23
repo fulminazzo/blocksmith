@@ -1,6 +1,5 @@
 package org.bukkit.plugin.java;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import lombok.Getter;
 import org.bukkit.Server;
 
@@ -9,9 +8,7 @@ import org.bukkit.Server;
  */
 @Getter
 public class JavaPlugin {
-    @SuppressFBWarnings("UWF_UNWRITTEN_FIELD")
     private String name;
-    @SuppressFBWarnings("UWF_UNWRITTEN_FIELD")
     private Server server;
 
     /**

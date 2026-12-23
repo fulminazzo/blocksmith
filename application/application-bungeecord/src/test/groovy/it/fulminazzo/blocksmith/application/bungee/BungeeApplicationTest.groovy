@@ -1,4 +1,4 @@
-package it.fulminazzo.blocksmith.application
+package it.fulminazzo.blocksmith.application.bungee
 
 import net.md_5.bungee.api.ProxyServer
 import net.md_5.bungee.api.plugin.Plugin
