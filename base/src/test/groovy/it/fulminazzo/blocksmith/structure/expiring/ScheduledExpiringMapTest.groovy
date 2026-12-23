@@ -4,7 +4,7 @@ import java.time.Duration
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 
-class ScheduledExpiringMapTest extends ExpiringMapImplTest {
+class ScheduledExpiringMapTest extends ExpiringMapContractTest {
     private static final ScheduledExecutorService SCHEDULER = Executors.newSingleThreadScheduledExecutor()
 
     void cleanupSpec() {

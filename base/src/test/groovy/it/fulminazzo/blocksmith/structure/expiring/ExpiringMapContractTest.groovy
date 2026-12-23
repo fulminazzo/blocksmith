@@ -3,7 +3,7 @@ package it.fulminazzo.blocksmith.structure.expiring
 import it.fulminazzo.blocksmith.reflect.Reflect
 import spock.lang.Specification
 
-abstract class ExpiringMapImplTest extends Specification {
+abstract class ExpiringMapContractTest extends Specification {
     private static final long ttl = 2_000L
     private static final long expiringTtl = ttl / 4 as long
 

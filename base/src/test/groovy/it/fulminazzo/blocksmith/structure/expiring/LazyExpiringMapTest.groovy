@@ -1,6 +1,6 @@
 package it.fulminazzo.blocksmith.structure.expiring
 
-class LazyExpiringMapTest extends ExpiringMapImplTest {
+class LazyExpiringMapTest extends ExpiringMapContractTest {
 
     @Override
     protected ExpiringMap<String, String> createMap() {

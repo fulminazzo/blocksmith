@@ -23,6 +23,8 @@
 A wrapper can be created with `Reflect.on(...)`. Wrapping an instance derives the reflected type from its class, while wrapping a `Class` or supplying a class name provides access to that type directly. Both instance and type wrappers can access static members; `Class` wrappers are also used for constructor operations.
 
 ```java
+import it.fulminazzo.blocksmith.reflect.Reflect;
+
 Reflect instance = Reflect.on(user);
 Reflect type = Reflect.on(User.class);
 Reflect namedType = Reflect.on("com.example.User");
@@ -38,6 +40,8 @@ Ordinary field and method lookups can include static members. The `getStatic...`
 The `extendsType` method checks a wrapped value's type, while `cast` returns a wrapper with the requested type. Primitive and wrapper types are treated as corresponding types for these operations. `toWrapper()` and `toPrimitive()` switch the represented type where applicable; `isPrimitive()`, `isWrapper()` and `isBaseType()` provide type information.
 
 ```java
+import it.fulminazzo.blocksmith.reflect.Reflect;
+
 Reflect number = Reflect.on(10);
 
 boolean isInteger = number.extendsType(int.class); // true
@@ -53,6 +57,8 @@ The static helper `Reflect.cast(Class, object)` is also available for dynamic ca
 A class can be wrapped and `init(...)` called with constructor arguments. `Reflect` finds a matching constructor, invokes it and returns a wrapper around the new instance. A `Constructor` can also be found with `getConstructor(...)` and passed to `init` explicitly. `getConstructors()` lists the available declared constructors.
 
 ```java
+import it.fulminazzo.blocksmith.reflect.Reflect;
+
 User user = Reflect.on(User.class)
         .init("Ada")
         .get();
@@ -63,6 +69,8 @@ User user = Reflect.on(User.class)
 The `get("fieldName")` method reads a field, while `set("fieldName", value)` writes one. Both return `Reflect`, so a field value can be extracted with `.get()` or calls can be chained after a write. The API also supports passing a `Field` or a predicate for more control.
 
 ```java
+import it.fulminazzo.blocksmith.reflect.Reflect;
+
 Reflect user = Reflect.on(new User("Ada"));
 
 String name = user.get("name").get();
@@ -77,6 +85,8 @@ Field operations can be narrowed to instance-declared fields (`getInstance...` /
 The `invoke("methodName", arguments...)` method finds and invokes a method. The returned wrapper contains the method's return value, which can be retrieved with `.get()`. A `Method` can be passed directly or `getMethod(...)` can select one by name and parameter types. When selecting methods, a `null` parameter type acts as a wildcard and overloads can be further constrained by return type or predicate.
 
 ```java
+import it.fulminazzo.blocksmith.reflect.Reflect;
+
 Reflect user = Reflect.on(new User("Ada"));
 
 String greeting = user.invoke("greet", "Hello").get();
@@ -110,6 +120,10 @@ Passive structures are intentionally different: expiration is tracked, but regul
 `ExpiringMap<K, V>` implements `Map<K, V>`. In addition to ordinary map operations, it supports TTL-aware `put`, `putIfAbsent`, `compute`, `replace` and related operations, along with `getTtl(key)` and `renew(key, ttl)`.
 
 ```java
+import it.fulminazzo.blocksmith.structure.expiring.ExpiringMap;
+
+import java.time.Duration;
+
 ExpiringMap<String, String> cache = ExpiringMap.lazy();
 cache.put("profile:42", "Ada", Duration.ofMinutes(5));
 
@@ -123,6 +137,12 @@ cache.remove("profile:42");
 A scheduled map can be created by supplying the scheduler and sweep interval:
 
 ```java
+import it.fulminazzo.blocksmith.structure.expiring.ExpiringMap;
+
+import java.time.Duration;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+
 ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
 ExpiringMap<String, String> cache = ExpiringMap.scheduled(
         scheduler,
@@ -137,6 +157,10 @@ cache.put("temporary", "value", Duration.ofSeconds(30));
 `ExpiringList<E>` preserves list ordering and offers TTL-aware `add`, indexed `add` and `set` methods. Its `getTtl(element)` method reports the remaining time for an element; because the lookup is by value, duplicate values have the same ambiguity as ordinary list searches.
 
 ```java
+import it.fulminazzo.blocksmith.structure.expiring.ExpiringList;
+
+import java.time.Duration;
+
 ExpiringList<String> messages = ExpiringList.lazy();
 messages.add("shown briefly", Duration.ofSeconds(20));
 messages.add(0, "pinned at the front"); // no expiration
@@ -147,6 +171,10 @@ Duration remaining = messages.getTtl("shown briefly");
 `ExpiringSet<E>` preserves set uniqueness and provides TTL-aware `add` and `getTtl` operations:
 
 ```java
+import it.fulminazzo.blocksmith.structure.expiring.ExpiringSet;
+
+import java.time.Duration;
+
 ExpiringSet<String> onlinePlayers = ExpiringSet.lazy();
 onlinePlayers.add("player-42", Duration.ofMinutes(2));
 
@@ -165,6 +193,10 @@ Both [`CooldownManager<E>`](src/main/java/it/fulminazzo/blocksmith/structure/coo
 `CooldownManager<E>` allows a duration to be specified for each entity:
 
 ```java
+import it.fulminazzo.blocksmith.structure.cooldown.CooldownManager;
+
+import java.time.Duration;
+
 CooldownManager<String> cooldowns = new CooldownManager<>();
 cooldowns.put("player-42", Duration.ofSeconds(5));
 boolean coolingDown = cooldowns.isOnCooldown("player-42");
@@ -174,6 +206,10 @@ long millisLeft = cooldowns.getRemaining("player-42");
 `FixedCooldownManager<E>` takes one duration when constructed, and each `put(entity)` applies that duration:
 
 ```java
+import it.fulminazzo.blocksmith.structure.cooldown.FixedCooldownManager;
+
+import java.time.Duration;
+
 FixedCooldownManager<String> cooldowns = new FixedCooldownManager<>(Duration.ofSeconds(5));
 cooldowns.put("player-42");
 boolean coolingDown = cooldowns.isOnCooldown("player-42");
@@ -186,6 +222,10 @@ The fixed-duration implementation is suitable when all entries share one cooldow
 [`PendingTaskManager<E>`](src/main/java/it/fulminazzo/blocksmith/structure/task/PendingTaskManager.java) stores one `Runnable` per owner for later execution. Registering another task for the same owner replaces the pending task. A timeout can be specified as a `Duration` or in milliseconds; after it expires, the task will not run.
 
 ```java
+import it.fulminazzo.blocksmith.structure.task.PendingTaskManager;
+
+import java.time.Duration;
+
 PendingTaskManager<String> tasks = new PendingTaskManager<>();
 String player = "player-42";
 
@@ -206,6 +246,8 @@ PendingTaskManager.Result result = tasks.execute(player);
 A converter for a source/target pair can be registered with `Convertible.register`. Optional arguments are passed to the converter; converters should not assume that arguments are always supplied. Registering the same pair again replaces the previous converter.
 
 ```java
+import it.fulminazzo.blocksmith.conversion.Convertible;
+
 class User implements Convertible {
     final String name;
     final int age;
@@ -231,6 +273,9 @@ int age = user.as(Integer.class); // 36
 [`CaseConverter`](src/main/java/it/fulminazzo/blocksmith/naming/CaseConverter.java) converts between `CAMEL_CASE`, `PASCAL_CASE`, `SNAKE_CASE` and `KEBAB_CASE`. The two-argument overload assumes the input is camel case; the three-argument overload allows both source and target conventions to be specified.
 
 ```java
+import it.fulminazzo.blocksmith.naming.CaseConverter;
+import it.fulminazzo.blocksmith.naming.Convention;
+
 String key = CaseConverter.convert("mySettingName", Convention.SNAKE_CASE);
 // "my_setting_name"
 
@@ -247,6 +292,11 @@ String className = CaseConverter.convert(
 [`EnumUtils`](src/main/java/it/fulminazzo/blocksmith/util/EnumUtils.java) provides enum value lookup by name. `findValue` returns an `Optional`, `getValueOrNull` returns `null` when no value matches and `getValue` throws `InvalidValueException` if the name is not valid for the specified enum.
 
 ```java
+import it.fulminazzo.blocksmith.util.EnumUtils;
+
+import java.time.DayOfWeek;
+import java.util.Optional;
+
 Optional<DayOfWeek> day = EnumUtils.findValue(DayOfWeek.class, "MONDAY");
 DayOfWeek nullableDay = EnumUtils.getValueOrNull(DayOfWeek.class, "FUNDAY"); // null
 DayOfWeek requiredDay = EnumUtils.getValue(DayOfWeek.class, "TUESDAY");
@@ -261,6 +311,11 @@ as `InvalidValueException` will list all available valid values for the user
 [`ResourceUtils`](src/main/java/it/fulminazzo/blocksmith/util/ResourceUtils.java) reads resources from the class loader associated with the utility or from a supplied class loader. Resource paths use `/` separators and should not start with `/`. `getResource` returns an `InputStream` and throws `IllegalArgumentException` if the resource cannot be found; the stream should be closed after use.
 
 ```java
+import it.fulminazzo.blocksmith.util.ResourceUtils;
+
+import java.io.InputStream;
+import java.util.Properties;
+
 try (InputStream input = ResourceUtils.getResource("config/defaults.properties")) {
     Properties properties = new Properties();
     properties.load(input);
@@ -270,6 +325,10 @@ try (InputStream input = ResourceUtils.getResource("config/defaults.properties")
 To copy a classpath resource to disk, `extract` can be used (always copies/replaces) or `extractIfAbsent` (leaves an existing destination file unchanged). The extracted file uses the resource's basename rather than recreating its classpath subdirectories. Both create the destination directory when copying and provide `Path` and `File` overloads; they throw `IOException` for I/O failures.
 
 ```java
+import it.fulminazzo.blocksmith.util.ResourceUtils;
+
+import java.nio.file.Path;
+
 Path pluginDirectory = Path.of("plugins", "Example");
 Path defaults = ResourceUtils.extractIfAbsent("config/defaults.yml", pluginDirectory);
 ```

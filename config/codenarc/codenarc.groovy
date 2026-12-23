@@ -54,4 +54,9 @@ ruleset {
         'UnnecessaryBooleanExpression' { enabled = false }
     }
 
+    // Ensures that Abstract test classes end with ContractTest
+    AbstractClassName {
+        regex = /[A-Z][A-Za-z0-9]*ContractTest/
+    }
+
 }

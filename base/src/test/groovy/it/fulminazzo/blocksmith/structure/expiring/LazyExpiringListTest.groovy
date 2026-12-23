@@ -1,6 +1,6 @@
 package it.fulminazzo.blocksmith.structure.expiring
 
-class LazyExpiringListTest extends ExpiringListImplTest {
+class LazyExpiringListTest extends ExpiringListContractTest {
 
     @Override
     protected ExpiringList<String> createList() {
