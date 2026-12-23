@@ -3,7 +3,7 @@ package it.fulminazzo.blocksmith.config
 import groovy.util.logging.Slf4j
 
 @Slf4j
-class PropertiesConfigurationAdapterIntegrationTest extends ConfigurationAdapterIntegrationTest {
+class PropertiesConfigurationAdapterIntegrationTest extends ConfigurationAdapterContractIntegrationTest {
 
     @Override
     protected boolean isProperties() {

@@ -3,10 +3,10 @@ package it.fulminazzo.blocksmith.config.jackson
 import com.fasterxml.jackson.databind.ObjectMapper
 import groovy.util.logging.Slf4j
 import it.fulminazzo.blocksmith.config.BaseConfigurationAdapter
-import it.fulminazzo.blocksmith.config.ConfigurationAdapterIntegrationTest
+import it.fulminazzo.blocksmith.config.ConfigurationAdapterContractIntegrationTest
 
 @Slf4j
-class JacksonConfigurationAdapterIntegrationTest extends ConfigurationAdapterIntegrationTest {
+class JacksonConfigurationAdapterIntegrationTest extends ConfigurationAdapterContractIntegrationTest {
 
     @Override
     protected boolean supportsComments() {

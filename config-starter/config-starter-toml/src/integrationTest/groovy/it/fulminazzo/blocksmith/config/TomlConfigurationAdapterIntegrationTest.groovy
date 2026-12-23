@@ -3,7 +3,7 @@ package it.fulminazzo.blocksmith.config
 import groovy.util.logging.Slf4j
 
 @Slf4j
-class TomlConfigurationAdapterIntegrationTest extends ConfigurationAdapterIntegrationTest {
+class TomlConfigurationAdapterIntegrationTest extends ConfigurationAdapterContractIntegrationTest {
 
     def 'test that store with #array returns #expected'() {
         given:

@@ -3,7 +3,7 @@ package it.fulminazzo.blocksmith.config
 import groovy.util.logging.Slf4j
 
 @Slf4j
-class JsonConfigurationAdapterIntegrationTest extends ConfigurationAdapterIntegrationTest {
+class JsonConfigurationAdapterIntegrationTest extends ConfigurationAdapterContractIntegrationTest {
 
     @Override
     protected boolean supportsComments() {

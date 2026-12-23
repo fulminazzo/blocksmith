@@ -3,7 +3,7 @@ package it.fulminazzo.blocksmith.config
 import groovy.util.logging.Slf4j
 
 @Slf4j
-class XmlConfigurationAdapterIntegrationTest extends ConfigurationAdapterIntegrationTest {
+class XmlConfigurationAdapterIntegrationTest extends ConfigurationAdapterContractIntegrationTest {
 
     def 'test that loadComments with invalid data throws IOException'() {
         when:

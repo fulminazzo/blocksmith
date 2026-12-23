@@ -5,7 +5,7 @@ import spock.lang.Specification
 
 import java.nio.file.Files
 
-abstract class ConfigurationAdapterIntegrationTest extends Specification {
+abstract class ConfigurationAdapterContractIntegrationTest extends Specification {
 
     def 'test that loadWithComments of #data returns expected data'() {
         when:
