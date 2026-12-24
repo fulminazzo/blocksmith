@@ -1,3 +1,3 @@
-Private module for **testing purposes**.
+`config-starter` module that acts as a **test helper**.
 
-Should be ignored.
+Not included in the public Blocksmith build.
